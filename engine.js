@@ -34,9 +34,9 @@ void main(){
   light+=vec3(.25,.32,.5)*pow(1.-abs(dot(n,v)),3.)*.22*min(uAmb+uTorch,1.);
  }
  vec3 c=base*uTint*(light+uGlow);
- if(uQ>2.5){c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.12);}
+ if(uQ>2.5){c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.18);}
  float f=smoothstep(uFar*.45,uFar,d);
- vec3 hv=normalize(v+normalize(vec3(.3,.8,.4)));c+=vec3(1.,.95,.85)*pow(abs(dot(n,hv)),40.)*(.05+.12*uTorch*cone)*min(uAmb+uTorch,1.);
+ vec3 hv=normalize(v+normalize(vec3(.3,.8,.4)));c+=vec3(1.,.95,.85)*pow(abs(dot(n,hv)),40.)*(.11+.22*uTorch*cone)*min(uAmb+uTorch,1.);
  o=vec4(mix(c,uFog,f),uAlpha);
 }`;
 const world=prog(`#version 300 es

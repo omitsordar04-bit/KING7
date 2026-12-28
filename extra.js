@@ -64,7 +64,7 @@ update=dt=>{if(paused)return;baseUpdate(dt);M.time-=dt;M.t+=dt;
 draw=()=>{baseDraw();const u=world.u,d=(m,X,a)=>{gl.uniformMatrix4fv(u.uM,false,X);gl.uniform1f(u.uAmb,a);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
  for(const b of blocks.values()){if(Math.hypot(b.bx*P+7.5-P1.x,b.bz*P+7.5-P1.z)>30)continue;for(const R of b.rooms)for(const it of R.items)if(!taken.has(it.id))d(mesh(it.kind),mat(it.x,it.y,it.z,0),b.dark?.3:1.15);}
  for(const g of ghosts)d(gm,mat(g.x,Math.sin(performance.now()/300)*.1,g.z,Math.atan2(P1.x-g.x,P1.z-g.z)),.8);
- if(held){gl.clear(gl.DEPTH_BUFFER_BIT);const cp=Math.cos(P1.pitch),r=.75;d(mesh(held.it.kind),mat(P1.x-Math.sin(P1.yaw)*cp*r,1.52+P1.y+Math.sin(P1.pitch)*r,P1.z-Math.cos(P1.yaw)*cp*r,held.ry,1.2),1.3);}};
+ if(held){const cp=1,r=.45;d(mesh(held.it.kind),mat(P1.x-Math.sin(P1.yaw)*cp*r,1.1+P1.y,P1.z-Math.cos(P1.yaw)*cp*r,held.ry,1.2),1.3);}};
 btn('bHand','door',useDoor);btn('bJump','jump',()=>jump());btn('bTorch','torch',torch);btn('bUse','hand',grab);
 btn('bMenu','gear',settings);btn('bPunch','goal',()=>brief(false));btn('bCrouch','map',mapToggle);
 addEventListener('keydown',e=>{if(e.code==='KeyG')grab();});

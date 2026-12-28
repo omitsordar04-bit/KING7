@@ -51,3 +51,11 @@ button.on,button:active{background:rgba(255,190,60,.55)}
 #screen b{display:inline-block;padding:9px 16px;border:1px solid #fff8;border-radius:20px;cursor:pointer}
 #screen .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#screen b.on{background:#ffc23c;color:#000}
 #screen .card{margin:auto 0 0;background:#000b;padding:12px;border-radius:16px}
+
+#cross,#face{display:none!important}
+#hud::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5))}
+.act,#bMenu{background:radial-gradient(circle at 50% 30%,rgba(70,74,90,.62),rgba(10,10,16,.62));box-shadow:0 2px 8px #0008}
+.act svg{filter:drop-shadow(0 1px 2px #000)}
+#hb b{width:52px;height:52px;padding:12px;border-radius:50%}
+#hb svg,#screen .card b svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#hb b.on{background:#b9811f}
