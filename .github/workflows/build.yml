@@ -51,6 +51,18 @@ jobs:
           print(s)
           PY
 
+      - name: Phone power settings (hardware GPU, big heap, no WebView limits)
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          s = s.replace("<application", '<application android:largeHeap="true" android:hardwareAccelerated="true"', 1)
+          s = s.replace("<activity", '<activity android:hardwareAccelerated="true"', 1)
+          open(p, "w").write(s)
+          print(s)
+          PY
+
       - name: Sync web files
         run: npx cap sync android
 
