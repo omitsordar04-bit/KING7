@@ -8,8 +8,8 @@ function open(){if(!c){const A=window.AudioContext||window.webkitAudioContext;if
 addEventListener('pointerdown',open,true);addEventListener('keydown',open,true);
 const ready=()=>{if(!c||c.state!=='running'||document.hidden)return false;out.gain.value=Math.max(0,Math.min(1,typeof save!=='undefined'&&save.vol!=null?save.vol:1));return true;};
 /* একটা ছোট ধাক্কা: আওয়াজ (ফিল্টার করা) বা সুর */
-function env(src,vol,dur,at){const g=c.createGain(),t=c.currentTime+at;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);src.connect(g);g.connect(out);src.start(t);src.stop(t+dur);}
-function hiss(type,freq,vol,dur,at=0){const s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=noise;f.type=type;f.frequency.value=freq*(.9+Math.random()*.2);s.connect(f);env(f,vol,dur,at);}
+function env(src,vol,dur,at,gen){const g=c.createGain(),t=c.currentTime+at;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);src.connect(g);g.connect(out);const o=gen||src;o.start(t);o.stop(t+dur);}
+function hiss(type,freq,vol,dur,at=0){const s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=noise;f.type=type;f.frequency.value=freq*(.9+Math.random()*.2);s.connect(f);env(f,vol,dur,at,s);}
 function tonal(type,f0,f1,vol,dur,at=0){const o=c.createOscillator(),t=c.currentTime+at;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(o,vol,dur,at);}
 /* পায়ের নিচে কী আছে: ব্লক, সুপার মার্কেটের টাইল, ঘরের ধরন, নইলে রাস্তা */
 function surface(){if(P1.y>.1)return'wood';const x=P1.x,z=P1.z;if(x>18&&x<132&&z>-42&&z<87)return'tile';
