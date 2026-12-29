@@ -15,31 +15,48 @@ void main(){vec4 q=vec4(p/512.,1.);vW=vec3(dot(a,q),dot(b,q),dot(c,q));vT=t/1024
 precision highp float;precision highp sampler2DArray;in vec2 vT;flat in vec4 vR;flat in float vL;in vec3 vW;uniform sampler2DArray tS;uniform vec3 uCam;out vec4 o;
 void main(){vec4 s=texture(tS,vec3((vR.xy+clamp(fract(vT)*vR.zw,vec2(.5),vR.zw-.5))/2048.,vL));if(s.a<.4)discard;
 o=vec4(mix(s.rgb,vec3(.03,.03,.05),smoothstep(30.,55.,distance(vW,uCam))),1.);}`);
-const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);
-gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGBA8,2048,2048,D.pages.length);
-for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,gl.NEAREST);gl.activeTexture(gl.TEXTURE0);
-D.pages.forEach((u,i)=>{const im=new Image();im.onload=()=>{gl.activeTexture(gl.TEXTURE5);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,2048,2048,1,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.activeTexture(gl.TEXTURE0);};im.src=u;});
+/* স্ট্রিমিং: কাছে গেলে দোকান একটু একটু করে লোড হয়, দূরে গেলে মেমরি থেকে মুছে যায় */
+const LOAD=45,DROP=55,TEXLOAD=50,TEXDROP=70,NPCDROP=80;
+const shopDist=()=>Math.hypot(Math.max(18-P1.x,0,P1.x-132),Math.max(-42-P1.z,0,P1.z-87));
 const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b;};
 const at=(i,n,type,st,off,div)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,false,st,off);gl.vertexAttribDivisor(i,div||0);};
-const geo=D.meshes.map(s=>{const a=b64bytes(s);return{b:buf(a),n:a.length/20,a};});
-/* হাতে ধরা জিনিস: প্যাকের আলগা মডেল (মাপ মিলিয়ে খোঁজা) */
-const find=(nv,w,d,h)=>geo.findIndex(g=>{if(g.n!==nv)return false;const v=new DataView(g.a.buffer,g.a.byteOffset,g.a.byteLength),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
- for(let i=0;i<g.n;i++)for(let k=0;k<3;k++){const q=v.getInt16(i*20+k*2,true)/512;lo[k]=Math.min(lo[k],q);hi[k]=Math.max(hi[k],q);}
- return Math.abs(hi[0]-lo[0]-w)<.02&&Math.abs(hi[1]-lo[1]-h)<.02&&Math.abs(hi[2]-lo[2]-d)<.02;});
-const GOODS={bottle:find(372,.108,.103,.304),box:find(36,.187,.065,.28),tin:find(108,.1,.095,.11)};
+const attrs=()=>{at(0,3,gl.SHORT,20,0);at(1,2,gl.SHORT,20,6);at(2,4,gl.UNSIGNED_SHORT,20,10);at(3,1,gl.UNSIGNED_SHORT,20,18);};
+const mesh=s=>{const a=b64bytes(s);return{b:buf(a),n:a.length/20};};
+/* একবারে শুধু একটা ফাইল আনে, তাই আটকায় না */
+let busy=false;
+function fetchJS(src){busy=true;const e=document.createElement('script');e.src=src;e.onload=()=>{e.remove();busy=false;};e.onerror=()=>{e.remove();setTimeout(()=>busy=false,2000);};document.body.appendChild(e);}
+let tex=null,have=[];
+window.SHOPPAGE=(i,u)=>{if(!tex)return;const t=tex,im=new Image();busy=true;im.onload=()=>{busy=false;if(t!==tex)return;gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,2048,2048,1,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.activeTexture(gl.TEXTURE0);have[i]=true;};im.onerror=()=>busy=false;im.src=u;};
+function makeTex(){tex=gl.createTexture();have=[];gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGBA8,2048,2048,D.pages);
+ for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,gl.NEAREST);gl.activeTexture(gl.TEXTURE0);}
+const live=new Map();
+const where=k=>{const[cx,cz]=k.split(',').map(Number);return{k,cx,cz,x:cx*16+8,z:cz*16+8};};
+const CH=D.chunks.map(where);
+window.SHOPCHUNK=([cx,cz],c)=>{const k=cx+','+cz;if(live.has(k))return;const w=where(k);if(Math.hypot(w.x-P1.x,w.z-P1.z)>DROP)return;
+ const ms=c.m.map(mesh),draws=c.i.map(([m,l])=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,ms[m].b);attrs();
+  const ib=buf(new Float32Array(l.flat()));for(let i=0;i<3;i++)at(4+i,4,gl.FLOAT,48,i*16,1);gl.bindVertexArray(null);return{vao,ib,n:ms[m].n,k:l.length};});
+ live.set(k,{x:w.x,z:w.z,ms,draws});};
+function drop(k){const c=live.get(k);for(const d of c.draws){gl.deleteVertexArray(d.vao);gl.deleteBuffer(d.ib);}for(const m of c.ms)gl.deleteBuffer(m.b);live.delete(k);}
+function shopStream(){for(const[k,c]of live)if(Math.hypot(c.x-P1.x,c.z-P1.z)>DROP)drop(k);
+ const far=shopDist(),need=!!hand||far<TEXLOAD;
+ if(!tex&&need)makeTex();else if(tex&&!hand&&far>TEXDROP){gl.deleteTexture(tex);tex=null;have=[];}
+ if(busy)return;
+ if(tex)for(let i=0;i<D.pages;i++)if(!have[i])return fetchJS('shop/p'+i+'.js');
+ let best=null,bd=LOAD;for(const c of CH){if(live.has(c.k))continue;const r=Math.hypot(c.x-P1.x,c.z-P1.z);if(r<bd){bd=r;best=c;}}
+ if(best)fetchJS('shop/c_'+best.cx+'_'+best.cz+'.js');}
+const geo=D.goods.map(mesh);
+const GOODS={bottle:0,box:1,tin:2};
 const KIND={drinks:'bottle',tins:'tin',jars_oil:'tin',dairy:'tin'};
-const one={};function goods(cat,x,y,z,ry){const m=GOODS[KIND[cat]||'box'];if(m<0)return;let o=one[m];
+const one={};function goods(cat,x,y,z,ry){const m=GOODS[KIND[cat]||'box'];let o=one[m];
  if(!o){o=one[m]={vao:gl.createVertexArray()};gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,geo[m].b);
-  at(0,3,gl.SHORT,20,0);at(1,2,gl.SHORT,20,6);at(2,4,gl.UNSIGNED_SHORT,20,10);at(3,1,gl.UNSIGNED_SHORT,20,18);
+  attrs();
   o.i=buf(new Float32Array(12));for(let i=0;i<3;i++)at(4+i,4,gl.FLOAT,48,i*16,1);}
  const c=Math.cos(ry),n=Math.sin(ry);gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.i);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([c,0,n,x,0,1,0,y,-n,0,c,z]),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,geo[m].n,1);}
-const draws=D.inst.map(([m,cx,cz,l])=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,geo[m].b);
- at(0,3,gl.SHORT,20,0);at(1,2,gl.SHORT,20,6);at(2,4,gl.UNSIGNED_SHORT,20,10);at(3,1,gl.UNSIGNED_SHORT,20,18);
- buf(new Float32Array(l.flat()));for(let i=0;i<3;i++)at(4+i,4,gl.FLOAT,48,i*16,1);gl.bindVertexArray(null);return{vao,n:geo[m].n,k:l.length,x:cx*16+8,z:cz*16+8};});
-const custs=[];const dr=draw;draw=()=>{const c0=window.CARRY;if(hand)window.CARRY=true;dr();window.CARRY=c0;if(!hand&&Math.hypot(P1.x-75,P1.z-22)>150)return;gl.useProgram(sp.p);
+const custs=[];const dr=draw;draw=()=>{const c0=window.CARRY;if(hand)window.CARRY=true;dr();window.CARRY=c0;shopStream();if(!tex||(!hand&&!live.size))return;gl.useProgram(sp.p);
  gl.uniformMatrix4fv(sp.u.uVP,false,viewProj(null,P1.yaw,P1.pitch,cv.width/cv.height));gl.uniform3f(sp.u.uCam,P1.x,P1.y+1.6,P1.z);gl.uniform1i(sp.u.tS,5);
- for(const d of draws){const dx=d.x-P1.x,dz=d.z-P1.z,r=Math.hypot(dx,dz);if(r>60||(r>18&&-Math.sin(P1.yaw)*dx-Math.cos(P1.yaw)*dz<0))continue;gl.bindVertexArray(d.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,d.n,d.k);}
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.activeTexture(gl.TEXTURE0);
+ for(const c of live.values()){const dx=c.x-P1.x,dz=c.z-P1.z,r=Math.hypot(dx,dz);if(r>18&&-Math.sin(P1.yaw)*dx-Math.cos(P1.yaw)*dz<0)continue;for(const d of c.draws){gl.bindVertexArray(d.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,d.n,d.k);}}
  if(hand)goods(hand[2],P1.x-Math.sin(P1.yaw)*.42,P1.y+1,P1.z-Math.cos(P1.yaw)*.42,P1.yaw);
  for(const p of custs){if(!p.goods||Math.hypot(P1.x-p.x,P1.z-p.z)>25)continue;
   const h=p.onTill?p.tillAt:p.handW||[p.x-Math.sin(p.face)*.35,p.y+1.05,p.z-Math.cos(p.face)*.35];goods(p.goods,h[0],p.onTill?h[1]-.08:h[1]-.1,h[2],p.face);}
@@ -89,6 +106,7 @@ const up=update;update=dt=>{up(dt);if(paused)return;
  const here=inside(P1.x,P1.z),far=Math.hypot(P1.x-T[1],P1.z-T[2]),mine=bag.length||hand;bar.style.display=here||mine?'block':'none';if(!here&&!mine)box.style.display='none';
  const h=[here&&near(bays,2.6)?1:0,here&&cart.length&&near(tills,3.5)?1:0,here?1:0,mine?1:0,sum()].join();
  if(bar.dataset.h!==h){bar.dataset.h=h;const[sh,py,in_,bg]=h.split(',').map(Number);bar.innerHTML=(sh?`<button data-a="shelf" ${css}>🛒 তাক</button>`:'')+(py?`<button data-a="pay" ${css}>💵 টাকা দাও ${sum()} ৳</button>`:'')+(in_?`<button data-a="list" ${css}>📋 দাম</button>`:'')+(bg?`<button data-a="bag" ${css}>🎒 ব্যাগ</button>`:'');}
+ if(!thief&&shopDist()>NPCDROP){for(const k of['shop:owner','shop:worker','shop:cust0','shop:cust1','shop:cust2'])NPCS.list.delete(k);custs.length=0;return;}
  if(far>60&&!thief)return;
  const own=person('shop:owner','হাজী সালাম','m',T[1]+1.2,T[2],rule('মালিক'),'Charon'),emp=person('shop:worker','রুমা','f',T[1]-2,T[2]-2,rule('কর্মচারী'),'Aoede');
  /* চুরি: টাকা না দিয়ে দরজার কাছে গেলে */
