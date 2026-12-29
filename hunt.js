@@ -88,7 +88,7 @@ function sight(x,z,x2,z2){const d=Math.hypot(x2-x,z2-z),n=Math.ceil(d/.08),walls
  for(let s=1;s<n;s++){const px=x+(x2-x)*s/n,pz=z+(z2-z)*s/n;if(walls.some(q=>inBox(q,px,pz)))return false;}return true;}
 function pushOut(g){const r=.24;for(const q of near3().flatMap(b=>b.solids.concat(b.rooms.filter(R=>!(doors[R.key]&&doors[R.key].open)).map(R=>doorBox(R.door))))){const nx=Math.max(q[0],Math.min(g.x,q[2])),nz=Math.max(q[1],Math.min(g.z,q[3])),dx=g.x-nx,dz=g.z-nz,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){g.x=nx+dx/d*r;g.z=nz+dz/d*r;}}}
 const vol=d=>Math.max(0,1-d/18),pan=(x,z)=>{const dx=x-P1.x,dz=z-P1.z,d=Math.hypot(dx,dz)||1;return(dx*Math.cos(P1.yaw)-dz*Math.sin(P1.yaw))/d;};
-const sound=(g,n,v,rate)=>{const d=Math.hypot(g.x-P1.x,g.z-P1.z);if(d<18)Snd.play(n,v*vol(d),pan(g.x,g.z),rate);};
+const sound=(g,n,v,rate)=>{const d=Math.hypot(g.x-P1.x,g.z-P1.z);if(d<18){Snd.play(n,v*vol(d),pan(g.x,g.z),rate);GAZE.noise(g.x,g.z,2);}};
 /* ---------- health ---------- */
 let hp=100,calm=0;const corpses=[],waiting=[];
 function hurt(n){hp-=n;calm=0;const h=$('hurt');h.style.transition='opacity .15s';h.style.opacity=.85;setTimeout(()=>h.style.opacity=0,220);Snd.play('stinger_hit_low_01',.8);grunt();if(navigator.vibrate)navigator.vibrate(90);}
@@ -125,11 +125,14 @@ save.mag??=8;save.res??=32;save.bag??={};save.got??=[];
 let cool=0,reloading=0,aimT=0,flash=0,tracer=null;
 function reload(){if(reloading>0||save.mag>=8)return;if(!save.res)return say('গুলি শেষ। গুলির বাক্স খোঁজো');Snd.init();reloading=1.5;aimT=1.6;tone('noise',0,0,.08,.5,2500);setTimeout(()=>tone('noise',0,0,.1,.6,1500),650);setTimeout(()=>tone('square',500,200,.08,.3,2000),1300);}
 function fire(){if(paused||H1||climb||window.CARRY||cool>0||reloading>0)return;aimT=2;if(!save.mag){tone('square',900,700,.05,.2,3000);return reload();}
- save.mag--;cool=.32;flash=.07;tone('noise',0,0,.22,1,3500);tone('square',180,45,.18,.8,900);makeNoise(P1.x,P1.z);
- let best=null,bd=28;for(const g of ghosts){if(!g.k)continue;const dx=g.x-P1.x,dz=g.z-P1.z,d=Math.hypot(dx,dz),a=Math.atan2(-dx,-dz),off=Math.abs(Math.atan2(Math.sin(a-P1.yaw),Math.cos(a-P1.yaw)));
+ save.mag--;cool=.32;flash=.07;tone('noise',0,0,.22,1,3500);tone('square',180,45,.18,.8,900);makeNoise(P1.x,P1.z,3);
+ const wall=FIGHT.ray(28),man=FIGHT.person(wall.d,.35);
+ let best=null,bd=Math.min(wall.d+.4,man?Math.hypot(man.x-P1.x,man.z-P1.z):28);for(const g of ghosts){if(!g.k)continue;const dx=g.x-P1.x,dz=g.z-P1.z,d=Math.hypot(dx,dz),a=Math.atan2(-dx,-dz),off=Math.abs(Math.atan2(Math.sin(a-P1.yaw),Math.cos(a-P1.yaw)));
   if(d<bd&&off<Math.max(.2,Math.atan(.8/d))&&sight(P1.x,P1.z,g.x,g.z)){best=g;bd=d;}}
- if(best){P1.yaw=Math.atan2(P1.x-best.x,P1.z-best.z);best.hp--;best.flash=.8;best.hit=.3;best.atk=0;best.at=0;best.anim='';sound(best,'stinger_hit_low_02',.9,1.4);sound(best,'creature_growl_low',.8,1.5);if(best.hp<=0)kill(best);}
- tracer={t:.07,to:best?[best.x,1.2,best.z]:[P1.x-Math.sin(P1.yaw)*14,1.3,P1.z-Math.cos(P1.yaw)*14]};
+ if(best){P1.yaw=Math.atan2(P1.x-best.x,P1.z-best.z);best.hp--;SFX.shot();best.flash=.8;best.hit=.3;best.atk=0;best.at=0;best.anim='';sound(best,'stinger_hit_low_02',.9,1.4);sound(best,'creature_growl_low',.8,1.5);if(best.hp<=0)kill(best);}
+ else if(man){LIFE.hit(man,60,'player');SFX.shot();}
+ else if(wall.hit){FIGHT.mark(wall.p);SFX.wall();}
+ tracer={t:.07,to:best?[best.x,1.2,best.z]:man?[man.x,1.2,man.z]:wall.p};
  if(!save.mag)setTimeout(reload,350);}
 function kill(g){ghosts.splice(ghosts.indexOf(g),1);g.anim='Death';g.at=0;g.dead=0;corpses.push(g);waiting.push(9);sound(g,'creature_growl_low',1,.6);say('মনস্টার শেষ!');
  extra.push({id:'drop'+Math.random(),k:'ammo',x:g.x,z:g.z,y:0});
@@ -197,6 +200,7 @@ const dr=draw;draw=()=>{dr();const u=world.u;gl.useProgram(world.p);
  const d=(m,X,a,glow)=>{gl.uniformMatrix4fv(u.uM,false,X);gl.uniform1f(u.uAmb,a);gl.uniform1f(u.uGlow,glow||0);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
  const now=performance.now()/1000;
  for(const o of around()){if(Math.hypot(o.x-P1.x,o.z-P1.z)>24)continue;const I=imesh(o.k);d(I.m,mat(o.x,o.y+.12+Math.sin(now*2+o.x)*.04,o.z,now*.8+o.z,I.s),1,.25);}
+ FIGHT.drawMarks(d);
  if(window.AIMT>0&&window.HAND){const G_=gunMesh(),h=window.HAND;d(G_.m,mat(h[0],h[1]-.09,h[2],P1.yaw+G_.turn,G_.s),1.2,.15);
   if(flash>0){const f=[-Math.sin(P1.yaw),-Math.cos(P1.yaw)];d(spark,mat(h[0]+f[0]*.25,h[1],h[2]+f[1]*.25,now*30,2),1,3);}
   if(tracer){const dx=tracer.to[0]-h[0],dz=tracer.to[2]-h[2],l=Math.hypot(dx,dz),ry=Math.atan2(dx,dz),m=mat(h[0],h[1],h[2],ry);for(let i=8;i<11;i++)m[i]*=l;m[9]=tracer.to[1]-h[1];d(streak,m,1,3);}}

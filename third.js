@@ -4,7 +4,8 @@
 const F=v=>new Float32Array(b64bytes(v).buffer),C=CHAR;
 const vao=gl.createVertexArray();gl.bindVertexArray(vao);
 const V=F(C.v),J=b64bytes(C.j),W=F(C.w);
-vbo(V,0,3);vbo(F(C.u),1,2);vbo(b64bytes(C.j),2,4,gl.UNSIGNED_BYTE);vbo(W,3,4);
+const curl=FINGERS(V,J,W);let gripL=0,gripR=0;
+vbo(V,0,3);vbo(F(C.u),1,2);vbo(J,2,4,gl.UNSIGNED_BYTE);vbo(W,3,4);
 {const ix=new Uint16Array(b64bytes(C.i).buffer),n=V.length/3,key=v=>V[v*3].toFixed(4)+','+V[v*3+1].toFixed(4)+','+V[v*3+2].toFixed(4),N_={},K_=[...Array(n).keys()].map(key);
  for(let t=0;t<ix.length;t+=3){const[a,b,c]=[ix[t],ix[t+1],ix[t+2]],p=v=>[V[v*3],V[v*3+1],V[v*3+2]],A_=p(a),u=p(b).map((x,i)=>x-A_[i]),w=p(c).map((x,i)=>x-A_[i]),f=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
   for(const v of[a,b,c]){const q=N_[K_[v]]||(N_[K_[v]]=[0,0,0]);for(let i=0;i<3;i++)q[i]+=f[i];}}
@@ -119,7 +120,10 @@ draw=()=>{d0();
  const at=c=>{const x=phase*c.f,i=x|0;return[c.m,(i%c.f)*N,((i+1)%c.f)*N,x-i];},[wm,wi,wj,wr]=at(A.walk),[rm,ri,rj,rr]=at(A.run),I=A.walk.m;
  for(let n=0;n<N;n++){const w=wm[wi+n]*(1-wr)+wm[wj+n]*wr,q=rm[ri+n]*(1-rr)+rm[rj+n]*rr;pose[n]=I[idle*N+n]*(1-blend)+(w+(q-w)*runK)*blend;}
  lean+=((mv?.1*runK:0)-lean)*Math.min(1,dt*6);
- HUMAN(pose,dt,{phase,move:blend,run:runK*blend,vy:P1.vy,yaw:face,crouch:Math.min(1,Math.max(0,(window.CROUCH||0)/.75))*.8,carry:!!(H1||window.CARRY),push:!!pushing,aim:window.AIMT>0},V,J,W);reach(window.CLIMB||0);
+ HUMAN(pose,dt,{phase,move:blend,run:runK*blend,vy:P1.vy,yaw:face,crouch:Math.min(1,Math.max(0,(window.CROUCH||0)/.75))*.8,carry:!!(H1||window.CARRY),push:!!pushing,aim:window.AIMT>0,talk:now-(window.PTALK||-1e9)<450},V,J,W);reach(window.CLIMB||0);
+ /* জিনিস হাতে এলে আঙুল আস্তে বন্ধ হয়; বন্দুক তাক করলে ডান হাত */
+ const both=!!(H1||window.CARRY),ease=Math.min(1,dt*9);
+ gripL+=((both?.75:0)-gripL)*ease;gripR+=((both?.75:window.AIMT>0?1:0)-gripR)*ease;curl(pose,gripL,gripR);
  const u=world.u,dark=darkBlock(Math.floor(P1.x/P),Math.floor(P1.z/P));
  gl.useProgram(world.p);gl.uniform1f(u.uAmb,1);
  if(dist<.5){window.HAND=null;return;}
@@ -153,6 +157,7 @@ window.NPCKIT=people=>{if(!people.length)return;const s=skin2.u,u=world.u,I=A.wa
   p.motion.step(npose,dt,{phase:p.phase,move:p.blend,run:rk*p.blend,vy:p.vy,yaw:p.face,crouch:p.hurt?.45:p.scared&&!p.walking?.6:0,carry:!!p.hold,push:false,aim:false},V,J,W);
   STOOP(npose,p.stoop+(p.hurt||0)*-.9+Math.sin(now*1.7+p.id)*.015+(p.talk?Math.sin(now*5+p.id)*.04:0),p.talk?Math.sin(now*3.1+p.id)*.09:0,V,J,W);
   if(p.climbing){const keep=pose.slice();pose.set(npose);reach(p.climbing);npose.set(pose);pose.set(keep);}
+  p.grip=(p.grip||0)+((p.hold?.75:0)-(p.grip||0))*Math.min(1,dt*9);curl(npose,p.grip,p.grip);
   let low=0;if(p.vy===0&&p.tilt<.1){low=1e9;for(let n=0;n<soles.length;n+=3){const v=soles[n];let h=0;for(let k=0;k<4;k++){const o=J[v*4+k]*12+4;h+=W[v*4+k]*(npose[o]*V[v*3]+npose[o+1]*V[v*3+1]+npose[o+2]*V[v*3+2]+npose[o+3]);}low=Math.min(low,h);}}
   const fall=-1.55*p.tilt,cf=Math.cos(fall),sf=Math.sin(fall),M=mul(mat(p.x,p.y-low*p.scale+p.tilt*.12,p.z,p.face+Math.PI,p.scale),new Float32Array([1,0,0,0,0,cf,sf,0,0,-sf,cf,0,0,0,0,1])),L=p.look;
   gl.uniform4fv(s.uTop,L.top);gl.uniform4fv(s.uLow,L.low);gl.uniform4fv(s.uHair,L.hair);gl.uniform4fv(s.uForm,L.form);

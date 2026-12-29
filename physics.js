@@ -25,7 +25,7 @@ function tone(type,f0,f1,dur,vol,cut){const c=Snd.ctx;if(!c)return;const g=c.cre
  g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(vol,c.currentTime+.04);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);
  s.connect(lp);lp.connect(g);g.connect(Snd.master);s.start();s.stop(c.currentTime+dur);}
 const grunt=()=>tone('sawtooth',130,85,.45,.35,700),scrape=()=>tone('noise',0,0,.35,.25,500),thud=()=>{tone('noise',0,0,.4,.8,220);tone('sine',90,35,.4,.8,400);};
-const makeNoise=(x,z)=>noise={x,z,t:6};
+const makeNoise=(x,z,p=2)=>{noise={x,z,t:6};if(window.NOISES)GAZE.noise(x,z,p);};
 /* HUD */
 document.body.insertAdjacentHTML('beforeend','<style>#face{position:fixed;left:50%;top:14%;transform:translateX(-50%);font-size:54px;display:none;pointer-events:none}#hb{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:none;gap:8px;z-index:5}#hb b{background:#000a;color:#fff;border:1px solid #fff6;border-radius:20px;padding:10px 14px;white-space:nowrap}</style><div id="face">😣💦</div><div id="hb"><b id="put">রাখো</b><b id="bag">ব্যাগে</b><b id="mode">তাকাও</b></div>');
 const hb=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();});
@@ -67,7 +67,7 @@ function physics(dt){const all=furn();
   if(f.shoves<2&&f.a>f.crit*.85){f.a=f.crit*.85;f.w=-Math.abs(f.w)*.4;}
   if(f.a<=0){f.a=0;f.w=-f.w*.45;if(f.w<.3){f.w=0;f.rocked=performance.now();}else{f.a=.001;tone('noise',0,0,.1,.3,400);}}
   if(f.a>=1.57){const q=lying(f);if(walled(q)){f.a=1.3;f.w=-2;f.shoves=1;thud();continue;}
-   f.a=1.5708;const d=dims(f);f.box=q;f.h=f.d[0]?(f.q0[2]-f.q0[0]):(f.q0[3]-f.q0[1]);thud();makeNoise(f.x,f.z);
+   f.a=1.5708;const d=dims(f);f.box=q;f.h=f.d[0]?(f.q0[2]-f.q0[0]):(f.q0[3]-f.q0[1]);thud();makeNoise(f.x,f.z,3);
    for(const g of ghosts)if(inBox([q[0]-.3,q[1]-.3,q[2]+.3,q[3]+.3],g.x,g.z))g.stun=6;}}
  /* gravity: anything unsupported falls */
  for(const o of[...all,...items()]){if(o.held||!(o.y>0))continue;const s=support(o,o.x,o.z,o.y);

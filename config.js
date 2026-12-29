@@ -5,6 +5,8 @@ const AI_CONFIG={
  KEYS: [],
  /* প্রথম মডেল না চললে গেম নিজে পরেরটা চেষ্টা করবে */
  MODELS: ["gemini-4-live","gemini-3.8-live","gemini-3.1-flash-live-preview"],
+ /* দোকান পরে যোগ করতে: {name:'মুদি দোকান', x:10, z:1.5} */
+ SHOPS: [],
  MAX_LIVE: 1,   /* একসাথে কয়জন এআই চালু (১ বা ২) */
  MAX_NPC: 16    /* আশেপাশে মোট মানুষ */
 };
