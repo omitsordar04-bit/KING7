@@ -13,12 +13,9 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
  DRAW.map(id=>'#'+id).join(',')+'{display:none!important}'+DRAW.map(id=>'body.tools #'+id).join(',')+'{display:flex!important}body.tools #bTools{background:#ffc23c99}'+
  top('bMenu',8)+top('bCrouch',50)+top('bPunch',92)+top('bFace',134)+
  `#res,#compass{display:none!important}
- #mini{display:block!important;left:8px;right:auto;top:8px;width:118px;height:118px;border:2px solid #fff9;background:#10131acc;z-index:4;pointer-events:none}
- #hpb{left:8px;right:auto!important;top:132px!important;width:118px!important}
- #obj{position:fixed;left:134px;top:8px;width:min(330px,calc(100vw - 184px));background:#000a;border-left:3px solid #ffc23c;border-radius:6px;padding:6px 9px;font-size:13px;line-height:1.45;z-index:4;pointer-events:none}
- #obj small{color:#ffd27a;font-size:11px}#obj .nx{color:#aaa;font-size:11px;margin-top:3px}
- #obj .pb{height:5px;background:#fff3;border-radius:3px;margin:4px 0;overflow:hidden}#obj .pb i{display:block;height:100%;background:#ffc23c}
- #obj .ar{display:inline-block;color:#ffc23c;font-size:15px}
+ #mini{display:block!important;left:8px;right:auto;top:24px;width:118px;height:118px;border:2px solid #fff9;background:#10131acc;z-index:4;pointer-events:none}
+ #hpb{left:8px;right:auto!important;top:148px!important;width:118px!important}
+ #obj{position:fixed;left:calc(4px + env(safe-area-inset-left,0px));top:2px;max-width:60vw;background:#0009;border-radius:6px;padding:1px 8px;font-size:12px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:4;pointer-events:none}
  #note{position:fixed;left:50%;top:27%;transform:translateX(-50%);background:#000b;padding:6px 14px;border-radius:14px;font-size:14px;max-width:84%;text-align:center;pointer-events:none;z-index:4}
  #banner{position:fixed;left:0;right:0;top:35%;text-align:center;pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;text-shadow:0 2px 8px #000,0 0 3px #000}
  #banner b{display:block;color:#ffc23c;font-size:28px}#banner span{display:block;font-size:15px;padding:0 20px}
@@ -77,17 +74,15 @@ drawMap=()=>{const m=$('map'),s=m.width=m.height=Math.min(innerWidth,innerHeight
 let shown=null,bannerT=0,uiT=0;
 const um=update;update=dt=>{um(dt);if(paused)return;
  const s=M.steps&&M.steps[M.cur];
- if(s&&s!==shown){shown=s;goalT=0;bannerT=3.5;$('banner').innerHTML=`<b>ধাপ ${bn(M.cur+1)}</b><span>${s.text}</span>`;Snd.play('ui_confirm',.5);}
- $('banner').style.opacity=(bannerT-=dt)>0?1:0;
+ if(s&&s!==shown){shown=s;goalT=0;Snd.play('ui_confirm',.5);}
  goalT-=dt;if(goalT<=0){goalT=.3;goal=target_();route=goal?HUNT.path(goal.x,goal.z):[];}
  uiT-=dt;if(uiT>0)return;uiT=.1;
  paint(mini,220,220/34,P1.yaw);
  $('note').textContent=msgT>0?msg:'';$('note').style.display=msgT>0?'block':'none';
  if(!s){$('obj').innerHTML='';return;}
- let way='';if(goal){const dx=goal.x-P1.x,dz=goal.z-P1.z,a=Math.atan2(-dx,-dz)-P1.yaw;way=`<span class="ar" style="transform:rotate(${-a}rad)">▲</span> ${bn(Math.round(Math.hypot(dx,dz)))} মিটার · `;}
- const t=Math.max(0,Math.ceil(M.time)),next=M.steps[M.cur+1];
- $('obj').innerHTML=`<small>মিশন ${bn(save.level)} · ধাপ ${bn(M.cur+1)}/${bn(M.steps.length)} · <span style="color:${t<30?'#f55':'#fff'}">⏱ ${bn(t/60|0)}:${bn(String(t%60).padStart(2,'0'))}</span></small>
-  <div><b>${s.text}</b></div><div class="pb"><i style="width:${Math.min(100,s.have/s.n*100)}%"></i></div>
-  <div>${way}${bn(Math.floor(s.have))}/${bn(s.n)}</div><div class="nx">উপায়: ${HOW[s.t]||''}</div>${next?`<div class="nx">এরপর: ${next.text}</div>`:''}`;};
+ const t=Math.max(0,Math.ceil(M.time)),have=Math.floor(Math.min(s.have,s.n)),thing=s.kind?ITEMS[s.kind][0]:'';
+ const short={supply:'খোঁজো: অস্ত্র, ওষুধ, খাবার, গুলি',collect:'খোঁজো: '+thing,deliver:thing+' নিয়ে '+s.label+'ের পাশে রাখো',search:'আসবাব ঘেঁটে বের করো: '+thing,visit:'ঢোকো: '+TYPE_BN[s.type],knock:'চেয়ার/টুল/ডাস্টবিন ভাঙো',light:'অন্ধকারে আলো জ্বালাও',survive:'বেঁচে থাকো (সেকেন্ড)',hide:'সোফা/বিছানায় লুকাও',kill:'মনস্টার মারো'}[s.t];
+ const line=`${short} (${bn(have)}/${bn(s.n)})`+(t<=30?` · <span style="color:#f66">${bn(t)} সে.</span>`:'');
+ if($('obj').innerHTML!==line)$('obj').innerHTML=line;};
 const nm=newMission;newMission=()=>{shown=null;goal=null;route=[];visitCache=null;nm();};
 })();

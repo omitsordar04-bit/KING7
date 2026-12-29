@@ -12,7 +12,7 @@ const scr=$('screen');scr.addEventListener('pointerdown',e=>e.stopPropagation())
 let paused=false,held=null;
 function panel(html){paused=true;move=look=null;scr.innerHTML=html;scr.style.display='flex';}
 function close(){paused=false;held=null;scr.style.display='none';scr.style.background='';}
-const Q=[['স্মুথ',.75,30],['স্ট্যান্ডার্ড',1,36],['হাই',1.5,46],['আলট্রা',2.5,64]];
+const Q=[['স্মুথ',.75,30],['স্ট্যান্ডার্ড',1.25,36],['হাই',2,46],['আলট্রা',2.5,64]];
 function apply(){SCALE=Q[save.q][1];FAR=Q[save.q][2];SENS=save.sens;Snd.set(save.vol);document.documentElement.style.setProperty('--b',save.size);store();}
 function settings(){panel('<h1>সেটিং</h1><div class="seg">'+Q.map((q,i)=>`<b data-q="${i}" class="${i===save.q?'on':''}">${q[0]}</b>`).join('')+'</div>'+
  [['vol','শব্দ',0,1],['size','বাটনের আকার',.7,1.3],['sens','ঘোরানোর গতি',.4,2]].map(a=>`<label>${a[1]}<input type="range" data-k="${a[0]}" min="${a[2]}" max="${a[3]}" step="0.05" value="${save[a[0]]}"></label>`).join('')+'<b class="ok">খেলায় ফিরো</b>');

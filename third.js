@@ -4,33 +4,38 @@
 const F=v=>new Float32Array(b64bytes(v).buffer),C=CHAR;
 const vao=gl.createVertexArray();gl.bindVertexArray(vao);
 const V=F(C.v),J=b64bytes(C.j),W=F(C.w);
-vbo(V,0,3);vbo(b64bytes(C.c),1,3,gl.UNSIGNED_BYTE,true);vbo(J,2,4,gl.UNSIGNED_BYTE);vbo(W,3,4);
-{const ix=new Uint16Array(b64bytes(C.i).buffer),col=b64bytes(C.c),n=V.length/3,key=v=>V[v*3].toFixed(4)+','+V[v*3+1].toFixed(4)+','+V[v*3+2].toFixed(4),N_={},sumc={},K_=[...Array(n).keys()].map(key);
+vbo(V,0,3);vbo(F(C.u),1,2);vbo(b64bytes(C.j),2,4,gl.UNSIGNED_BYTE);vbo(W,3,4);
+{const ix=new Uint16Array(b64bytes(C.i).buffer),n=V.length/3,key=v=>V[v*3].toFixed(4)+','+V[v*3+1].toFixed(4)+','+V[v*3+2].toFixed(4),N_={},K_=[...Array(n).keys()].map(key);
  for(let t=0;t<ix.length;t+=3){const[a,b,c]=[ix[t],ix[t+1],ix[t+2]],p=v=>[V[v*3],V[v*3+1],V[v*3+2]],A_=p(a),u=p(b).map((x,i)=>x-A_[i]),w=p(c).map((x,i)=>x-A_[i]),f=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
-  for(const v of[a,b,c]){const q=N_[K_[v]]||(N_[K_[v]]=[0,0,0]);for(let i=0;i<3;i++)q[i]+=f[i];const m=sumc[v]||(sumc[v]=[0,0,0,0]);for(const o of[a,b,c]){for(let i=0;i<3;i++)m[i]+=col[o*3+i];m[3]++;}}}
- const nor=new Float32Array(n*3),soft=col.slice();for(let v=0;v<n;v++){nor.set(N_[K_[v]]||[0,0,1],v*3);const face_=V[v*3+2]>1.55&&V[v*3+1]<-.04,m=sumc[v];if(m&&!face_)for(let i=0;i<3;i++)soft[v*3+i]=col[v*3+i]*.45+m[i]/m[3]*.55;}
- vbo(soft,1,3,gl.UNSIGNED_BYTE,true);vbo(nor,4,3);}
+  for(const v of[a,b,c]){const q=N_[K_[v]]||(N_[K_[v]]=[0,0,0]);for(let i=0;i<3;i++)q[i]+=f[i];}}
+ const nor=new Float32Array(n*3);for(let v=0;v<n;v++)nor.set(N_[K_[v]]||[0,0,1],v*3);
+ vbo(nor,4,3);}
+/* Nathan's photo texture, on texture unit 7 so the world textures are untouched */
+const skinTex=gl.createTexture();
+const useSkin=img=>{const unit=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,skinTex);
+ if(img){const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);}
+ else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([120,110,105]));
+ gl.activeTexture(unit);};
+useSkin();{const img=new Image();img.onload=()=>useSkin(img);img.src=C.t;}
 const ix=new Uint16Array(b64bytes(C.i).buffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);gl.bindVertexArray(null);
 const skin2=prog(`#version 300 es
-layout(location=0)in vec3 p;layout(location=1)in vec3 c;layout(location=2)in vec4 j;layout(location=3)in vec4 wt;layout(location=4)in vec3 nr;
-uniform mat4 uVP,uM;uniform vec4 uB[162];out vec3 vP,vC,vN,vR;
+layout(location=0)in vec3 p;layout(location=1)in vec2 c;layout(location=2)in vec4 j;layout(location=3)in vec4 wt;layout(location=4)in vec3 nr;
+uniform mat4 uVP,uM;uniform vec4 uB[162];out vec3 vP,vN,vR;out vec2 vC;
 void main(){vec4 v=vec4(p,1.),m=vec4(nr,0.);vec3 s=vec3(0.),t=vec3(0.);
  for(int k=0;k<4;k++){int b=int(j[k])*3;s+=wt[k]*vec3(dot(uB[b],v),dot(uB[b+1],v),dot(uB[b+2],v));t+=wt[k]*vec3(dot(uB[b],m),dot(uB[b+1],m),dot(uB[b+2],m));}
  vec4 w=uM*vec4(s,1.);vP=w.xyz;vC=c;vN=mat3(uM)*t;vR=p;gl_Position=uVP*w;}`,`#version 300 es
-precision highp float;in vec3 vP,vC,vN,vR;out vec4 o;
+precision highp float;in vec3 vP,vN,vR;in vec2 vC;out vec4 o;uniform sampler2D uSkin;
 uniform vec3 uCam,uDir,uFog,uTint;uniform float uAmb,uTorch,uFar,uGlow,uAlpha;
 float hs(vec3 q){return fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float ns(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
  return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec3 tc=uCam-vP;float d=length(tc);vec3 v=tc/d,n=normalize(vN);if(dot(n,v)<-.25)n=-n;
- vec3 base=vC;
+ vec3 base=texture(uSkin,vC).rgb;
  /* material guessed from the colour: skin, denim, other cloth or hair */
  float skin=step(.42,base.r)*step(base.g*1.12,base.r)*step(base.b*1.02,base.g)*step(base.r,base.g*1.9);
  float denim=step(base.r*1.15,base.b)*(1.-skin);
- float fade=1.-smoothstep(3.,7.,d);
- float grain=ns(vR*170.)-.5,fold=ns(vR*vec3(14.,14.,28.))-.5;
- base*=1.+(grain*mix(.15,.05,skin)+fold*mix(.16,.05,skin))*fade;
- base=mix(vec3(dot(base,vec3(.299,.587,.114))),base,1.12);
+ float head=smoothstep(1.48,1.53,vR.z),fade=(1.-smoothstep(3.,7.,d))*(1.-head);
+ float grain=0.;
  vec3 key=normalize(vec3(.5,.7,.35)),fill=normalize(vec3(-.7,.2,-.3)),sky=mix(vec3(.34,.28,.26),vec3(.66,.72,.86),n.y*.5+.5);
  float wrap=mix(0.,.35,skin),dif=max((dot(n,key)+wrap)/(1.+wrap),0.);
  vec3 light=(sky+vec3(1.12,.98,.82)*dif*.72+vec3(.25,.32,.5)*max(dot(n,fill),0.)*.4)*uAmb+vec3(1.,.93,.78)*uTorch;
@@ -39,7 +44,8 @@ void main(){vec3 tc=uCam-vP;float d=length(tc);vec3 v=tc/d,n=normalize(vN);if(do
  float nh=max(dot(n,normalize(v+key)),0.);
  float gloss=skin*pow(nh,18.)*.12+denim*pow(nh,12.)*.14+(1.-skin)*(1.-denim)*(pow(nh,28.)*.2+pow(nh,6.)*.05);
  c+=vec3(1.,.95,.88)*gloss*(1.+grain*.9*fade)*uAmb;
- c+=vec3(.55,.68,1.)*pow(1.-max(dot(n,v),0.),3.)*.42*uAmb;
+ c+=vec3(.55,.68,1.)*pow(1.-max(dot(n,v),0.),3.)*mix(.22,.06,head)*uAmb;
+ c+=base*head*.08;
  c=mix(c,c*c*(3.-2.*c),.22*step(max(c.r,max(c.g,c.b)),1.));
  o=vec4(mix(c,uFog,smoothstep(uFar*.45,uFar,d)),uAlpha);}`);
 const A={};for(const k in C.a)A[k]={f:C.a[k].f,d:C.a[k].d,m:F(C.a[k].m)};
@@ -80,12 +86,12 @@ function bendBody(t){aimArm();held2+=((H1||pushing||window.CARRY?1:0)-held2)*.18
 /* lowest sole vertex in the current pose */
 const soles=[];for(let v=0;v<V.length/3;v++)if(V[v*3+2]<.04)soles.push(v);
 function footLow(){let lo=1e9;for(let n=0;n<soles.length;n+=3){const v=soles[n];let y=0;for(let k=0;k<4;k++){const o=J[v*4+k]*12+4;y+=W[v*4+k]*(pose[o]*V[v*3]+pose[o+1]*V[v*3+1]+pose[o+2]*V[v*3+2]+pose[o+3]);}lo=Math.min(lo,y);}return P1.vy===0&&lo<1e8?lo:0;}
-let face=P1.yaw,time=0,blend=0,anim='walk',lx=P1.x,lz=P1.z,dist=2.7,prev=performance.now();
+let sole=0,face=P1.yaw,phase=0,blend=0,runK=0,spS=0,foot=0,lx=P1.x,lz=P1.z,dist=2.7,prev=performance.now();
 const blocked=(x,y,z)=>{const hit=q=>x>q[0]-.12&&x<q[2]+.12&&z>q[1]-.12&&z<q[3]+.12;
  for(const b of near3()){if(b.solids.some(q=>hit(q)&&y<q[4]))return true;for(const R of b.rooms){const d=R.door,h=d.side==='N'||d.side==='S';if(!(doors[R.key]&&doors[R.key].open)&&hit([d.x-(h?.55:.06),d.z-(h?.06:.55),d.x+(h?.55:.06),d.z+(h?.06:.55)]))return true;}}
  return cubeBoxes().some(q=>hit(q)&&y<q[4]&&y>q[4]-CS);};
 const firstVP=viewProj;
-viewProj=(eye,yaw,pitch,asp)=>{if(window.FRONT){const y2=yaw+Math.PI,d2=1.3;return firstVP([P1.x+Math.sin(y2)*d2,P1.y+1.65,P1.z+Math.cos(y2)*d2],y2,-.12,asp);}
+viewProj=(eye,yaw,pitch,asp)=>{if(window.FRONT){const y2=yaw+Math.PI,d2=1.05;return firstVP([P1.x+Math.sin(y2)*d2,P1.y+1.65,P1.z+Math.cos(y2)*d2],y2,-.12,asp);}
  const p=Math.max(-1,Math.min(.55,pitch)),cp=Math.cos(p),d=[-Math.sin(yaw)*cp,Math.sin(p),-Math.cos(yaw)*cp],t=[P1.x,P1.y+1.15,P1.z],top=P1.y+3.2;
  let k=.2;for(;k<2.7;k+=.1){const n=k+.1,y=Math.min(top,Math.max(.15,t[1]-d[1]*n));if(blocked(t[0]-d[0]*n,y,t[2]-d[2]*n))break;}
  dist+=(k-dist)*(k<dist?1:.1);const lift=(2.7-dist)*.3;
@@ -95,20 +101,24 @@ const d0=draw;
 draw=()=>{d0();
  const now=performance.now(),dt=Math.min(.05,(now-prev)/1000)||.016;prev=now;
  const dx=P1.x-lx,dz=P1.z-lz,sp=paused?0:Math.hypot(dx,dz)/dt;lx=P1.x;lz=P1.z;
- let want=face;if(H1||pushing||bend>0||window.AIMT>0)want=P1.yaw;else if(sp>.3&&sp<20)want=Math.atan2(-dx,-dz);
+ let want=face;if(H1||pushing||bend>0||window.AIMT>0||window.ACTING)want=P1.yaw;else if(sp>.3&&sp<20)want=Math.atan2(-dx,-dz);
  face+=Math.atan2(Math.sin(want-face),Math.cos(want-face))*Math.min(1,dt*10);
- const mv=sp>.3&&P1.vy===0;if(mv){anim=sp>2.4?'run':'walk';time+=dt*(anim==='run'?sp/3.6:sp/1.5);}
- blend+=((mv?1:0)-blend)*Math.min(1,dt*8);
- const a=A[anim],ph=(time/a.d%1)*(a.f-1),i=ph|0,r=ph-i,j=Math.min(a.f-1,i+1),I=A.walk.m;
- for(let n=0;n<N;n++){const m=a.m[i*N+n]*(1-r)+a.m[j*N+n]*r;pose[n]=I[idle*N+n]*(1-blend)+m*blend;}
- lean+=((mv&&anim==='run'?.16:0)-lean)*Math.min(1,dt*6);
- bendBody(Math.min(1,Math.max(0,(window.CROUCH||0)/.75)));
+ const mv=(sp>.3||(sp>.05&&spS>.6))&&sp<20&&P1.vy===0&&!paused;spS+=((mv?sp:0)-spS)*Math.min(1,dt*7);
+ runK+=(Math.max(0,Math.min(1,(spS-1.7)/.9))-runK)*Math.min(1,dt*8);
+ /* metres per full cycle (two steps), measured from how fast the planted foot travels in each clip */
+ if(mv){phase=(phase+dt*spS/(1.5+1.45*runK))%1;
+  const k=Math.floor(((phase+.78)%1)*2);if(k!==foot){foot=k;if(blend>.5)Snd.step(.22);}}
+ blend+=((mv?1:0)-blend)*Math.min(1,dt*6);
+ const at=c=>{const x=phase*c.f,i=x|0;return[c.m,(i%c.f)*N,((i+1)%c.f)*N,x-i];},[wm,wi,wj,wr]=at(A.walk),[rm,ri,rj,rr]=at(A.run),I=A.walk.m;
+ for(let n=0;n<N;n++){const w=wm[wi+n]*(1-wr)+wm[wj+n]*wr,q=rm[ri+n]*(1-rr)+rm[rj+n]*rr;pose[n]=I[idle*N+n]*(1-blend)+(w+(q-w)*runK)*blend;}
+ lean+=((mv?.1*runK:0)-lean)*Math.min(1,dt*6);
+ HUMAN(pose,dt,{phase,move:blend,run:runK*blend,vy:P1.vy,yaw:face,crouch:Math.min(1,Math.max(0,(window.CROUCH||0)/.75))*.8,carry:!!(H1||window.CARRY),push:!!pushing,aim:window.AIMT>0},V,J,W);reach(window.CLIMB||0);
  const u=world.u,dark=darkBlock(Math.floor(P1.x/P),Math.floor(P1.z/P));
  gl.useProgram(world.p);gl.uniform1f(u.uAmb,1);
  if(dist<.5){window.HAND=null;return;}
- const s=skin2.u,cp=Math.cos(P1.pitch),M=mat(P1.x,P1.y-footLow(),P1.z,face+Math.PI);
+ const s=skin2.u,cp=Math.cos(P1.pitch),M=mat(P1.x,P1.y-(sole+=(footLow()-sole)*Math.min(1,dt*25)),P1.z,face+Math.PI);
  window.HAND=hand(M);
- gl.useProgram(skin2.p);gl.uniformMatrix4fv(s.uVP,false,viewProj(null,P1.yaw,P1.pitch,cv.width/cv.height));
+ gl.useProgram(skin2.p);gl.uniform1i(s.uSkin,7);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,skinTex);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(s.uVP,false,viewProj(null,P1.yaw,P1.pitch,cv.width/cv.height));
  const ck=window.FRONT?-1.3:2;gl.uniform3f(s.uCam,P1.x+Math.sin(P1.yaw)*ck,P1.y+1.8,P1.z+Math.cos(P1.yaw)*ck);gl.uniform3f(s.uDir,-Math.sin(P1.yaw)*cp,Math.sin(P1.pitch),-Math.cos(P1.yaw)*cp);
  gl.uniform3f(s.uFog,.045,.04,.055);gl.uniform3f(s.uTint,1.08,1.06,1.04);gl.uniform1f(s.uFar,FAR);gl.uniform1f(s.uQ,save.q>1?1:0);gl.uniform1f(s.uTorch,P1.torch?.25:0);gl.uniform1f(s.uGlow,.06);gl.uniform1f(s.uAlpha,1);gl.uniform1f(s.uAmb,dark?.45:1);gl.uniform4fv(s.uL,new Float32Array(16));
  gl.uniformMatrix4fv(s.uM,false,M);gl.uniform4fv(s.uB,pose);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,ix.length,gl.UNSIGNED_SHORT,0);

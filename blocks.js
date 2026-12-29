@@ -13,7 +13,7 @@ function build(){if(under())return;const a=aim();let key=a.key&&!cubes.get(a.key
  let[i,j,k]=cpos(key);while(j>0&&!cubes.has([i,j-1,k].join()))j--;key=[i,j,k].join();
  const q=cubeBox(i,j,k);if(j>4||cubes.get(key)>0||(Math.hypot(P1.x-(q[0]+.3),P1.z-(q[1]+.3))<.75))return;
  cubes.set(key,3);tone('noise',0,0,.12,.5,700);makeNoise(q[0],q[1]);}
-function smash(){bend=.3;const a=aim();grunt();
+function smash(){ACT('punch');const a=aim();grunt();
  if(a.key&&cubes.get(a.key)>0){cubes.set(a.key,cubes.get(a.key)-1);thud();if(!cubes.get(a.key))bleed();makeNoise(P1.x,P1.z);return;}
  const f=target(furn().filter(f=>!FIXED.test(f.name)&&!f.a&&!f.broken));if(!f)return;thud();makeNoise(f.x,f.z);
  f.hp=(f.hp||3)-1;if(!f.hp){breakIt(f);bleed();}}

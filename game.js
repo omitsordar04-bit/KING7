@@ -54,7 +54,7 @@ function update(dt){let fx=0,fz=0;if(move){fx=move.dx;fz=-move.dy;}
  const sy=Math.sin(P1.yaw),cy=Math.cos(P1.yaw),vx=(-sy*fz+cy*fx)*3.6,vz=(-cy*fz-sy*fx)*3.6;
  for(let i=0;i<3;i++){P1.x+=vx*dt/3;P1.z+=vz*dt/3;collide();}
  P1.vy-=12*dt;const fl=typeof floorY==='function'?floorY():0,fall=P1.vy;P1.y=Math.max(fl,P1.y+P1.vy*dt);if(P1.y===fl){P1.vy=0;if(fall<-3.5&&typeof stomp==='function')stomp(fl);}
- if(l>.2&&P1.vy===0){P1.walk+=dt*Math.min(1,l);if(P1.walk>.5){P1.walk=0;const inRoom=((P1.x%P+P)%P)>ROAD&&((P1.z%P+P)%P)>ROAD;Snd.rand(inRoom?'step_wood':'step_concrete',4,.5);}}
+ if(l>.2&&P1.vy===0){P1.walk+=dt*Math.min(1,l);}
  for(const k in doors){const s=doors[k];s.a+=((s.open?1:0)-s.a)*Math.min(1,dt*5);}
  const dark=darkBlock(Math.floor(P1.x/P),Math.floor(P1.z/P));
  if(Snd.ctx){Snd.loop('amb_fluorescent_hum_loop',dark?0:.12);Snd.loop('amb_cello_dread_loop',dark?.5:0);}

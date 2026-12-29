@@ -11,7 +11,7 @@ function spot(){const a=aim();let key=a.key&&!cubes.get(a.key)?a.key:a.prev;if(!
 /* blocks above a removed one drop down */
 function settle(i,j,k){const up=[...cubes.keys()].map(cpos).filter(c=>c[0]===i&&c[2]===k&&c[1]>j).sort((a,b)=>a[1]-b[1]);
  for(const c of up){const h=cubes.get(K(...c));let y=c[1];while(y>0&&!(cubes.get(K(i,y-1,k))>0))y--;if(y!==c[1]){cubes.delete(K(...c));cubes.set(K(i,y,k),h);}}}
-function keepCarry(h){carry=h;save.carry=h;store();window.CARRY=h>0;}
+function keepCarry(h){ACT(h>0?'pick':'drop');carry=h;save.carry=h;store();window.CARRY=h>0;}
 window.CARRY=carry>0;
 function placeAt(){if(target(furn().filter(f=>f.broken))&&!carry)return fix();if(!carry&&under())return;const key=spot();if(!key)return say('এখানে ব্লক বসবে না');
  cubes.set(key,carry||3);if(carry)keepCarry(0);bend=.4;tone('noise',0,0,.12,.5,700);const q=cubeBox(...cpos(key));makeNoise(q[0],q[1]);}

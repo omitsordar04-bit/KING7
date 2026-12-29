@@ -31,9 +31,9 @@ document.body.insertAdjacentHTML('beforeend','<style>#face{position:fixed;left:5
 const hb=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();});
 /* lift */
 function lift(){if(H1)return place();const i=target(items()),f=target(furn().filter(small).filter(f=>!FIXED.test(f.name)));const o=i||f;if(!o)return;
- const isF=!i,q=o.box;o.held=true;taken.has(o.id);H1={o,isF,t:0,rx:0,ry:o.ry||0,from:[o.x,o.y||0,o.z],w:q?[(q[2]-q[0])/2,(q[3]-q[1])/2]:null};
+ const isF=!i,q=o.box;o.held=true;taken.has(o.id);ACT('pick');H1={o,isF,t:0,rx:0,ry:o.ry||0,from:[o.x,o.y||0,o.z],w:q?[(q[2]-q[0])/2,(q[3]-q[1])/2]:null};
  rotMode=true;$('mode').classList.add('on');$('bag').style.display=isF?'none':'';$('hb').style.display='flex';grunt();}
-function drop(){H1.o.held=false;H1=null;$('hb').style.display='none';}
+function drop(){ACT('drop');H1.o.held=false;H1=null;$('hb').style.display='none';}
 function place(){const h=H1,o=h.o,[fx,fz]=fwd(),r=Math.max(.55,Math.min(1.4,(1.6-(window.CROUCH||0))/Math.tan(Math.max(.35,-P1.pitch))));
  const x=P1.x+fx*r,z=P1.z+fz*r;if(near3().some(b=>b.solids.some(w=>inBox(w,x,z))))return;
  if(h.isF){o.box=[x-h.w[0],z-h.w[1],x+h.w[0],z+h.w[1]];o.ry=Math.round(h.ry/(Math.PI/2))*Math.PI/2;if(Math.abs(o.ry-(h.o.ry||0))%Math.PI>.1){h.w.reverse();o.box=[x-h.w[0],z-h.w[1],x+h.w[0],z+h.w[1]];}o.a=0;}
@@ -52,7 +52,7 @@ addEventListener('pointermove',e=>{if(H1&&rotMode&&look&&e.pointerId===look.id){
 let pid=null;
 function push(){if(H1)return;const f=target(furn().filter(f=>!FIXED.test(f.name)&&!f.a));if(!f)return;const[fx,fz]=fwd();
  pushing={f,d:Math.abs(fx)>Math.abs(fz)?[Math.sign(fx),0]:[0,Math.sign(fz)]};ft=0;}
-function tip(){if(H1)return;const f=target(furn().filter(f=>!FIXED.test(f.name)));if(!f)return;bend=.7;grunt();makeNoise(f.x,f.z);
+function tip(){if(H1)return;const f=target(furn().filter(f=>!FIXED.test(f.name)));if(!f)return;ACT('shove');grunt();makeNoise(f.x,f.z);
  if(f.a>1.5){f.back=true;f.w=0;return;}
  const[fx,fz]=fwd(),d=Math.abs(fx)>Math.abs(fz)?[Math.sign(fx),0]:[0,Math.sign(fz)];
  if(f.a){f.w+=2.6;f.shoves++;return;}
@@ -117,7 +117,7 @@ update=dt=>{N3=null;if(paused){pushing=null;return;}
  if(H1){H1.t+=dt;if(!H1.isF)H1.o.held=true;}
  upd0(dt);if(paused)return;physics(dt);bend-=dt;
  const want=pushing?.45:(H1&&H1.t<.8)?.75:bend>0?.45:0;crouch+=(want-crouch)*Math.min(1,dt*8);
- window.CROUCH=crouch+(move?Math.sin(performance.now()/110)*.025:0);
+ window.CROUCH=crouch;
  $('face').style.display=pushing||bend>0?'block':'none';};
 /* a held item must not be drawn twice */
 const draw1=draw;draw=()=>{const h=H1&&!H1.isF&&H1.o.id;if(h)taken.add(h);draw1();if(h)taken.delete(h);};

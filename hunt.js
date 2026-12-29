@@ -69,11 +69,11 @@ function init(g){const k=Object.keys(TYPES_M)[order++%5],T=TYPES_M[k];
 gm.n=0; /* the old box ghost is no longer drawn */
 /* ---------- path finding: one distance field from the player, shared by all monsters ---------- */
 const G=.4,N=120,dist=new Int32Array(N*N),wall=new Uint8Array(N*N),queue=new Int32Array(N*N);let ox=0,oz=0,pathT=0;
-function field(){ox=Math.floor(P1.x/G)-N/2;oz=Math.floor(P1.z/G)-N/2;wall.fill(0);dist.fill(-1);
+function field(shut=true){ox=Math.floor(P1.x/G)-N/2;oz=Math.floor(P1.z/G)-N/2;wall.fill(0);dist.fill(-1);
  const stamp=(q,p)=>{const a=Math.max(0,Math.ceil((q[0]-p)/G-ox-.5)),b=Math.min(N-1,Math.floor((q[2]+p)/G-ox-.5)),c=Math.max(0,Math.ceil((q[1]-p)/G-oz-.5)),d=Math.min(N-1,Math.floor((q[3]+p)/G-oz-.5));
   for(let j=c;j<=d;j++)for(let i=a;i<=b;i++)wall[j*N+i]=1;};
  for(const b of near3()){for(const q of b.solids)stamp(q,.22);
-  for(const R of b.rooms){for(const f of R.furn)if(!f.held&&f.h>.5)stamp(f.box,.1);if(R.locked&&!(doors[R.key]&&doors[R.key].open))stamp(doorBox(R.door),.1);}}
+  for(const R of b.rooms){for(const f of R.furn)if(!f.held&&f.h>.5)stamp(f.box,.1);if((shut||R.locked)&&!(doors[R.key]&&doors[R.key].open))stamp(doorBox(R.door),.1);}}
  let h=0,t=0;const s=(N/2)*N+N/2;dist[s]=0;queue[t++]=s;
  while(h<t){const c=queue[h++],x=c%N,z=c/N|0;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const i=x+dx,j=z+dz;if(i<0||j<0||i>=N||j>=N)continue;const n=j*N+i;
    if(dist[n]>=0||wall[n]||(dx&&dz&&(wall[z*N+i]||wall[j*N+x])))continue;dist[n]=dist[c]+1;queue[t++]=n;}}}
@@ -83,10 +83,10 @@ function waypoint(g){let i=Math.floor(g.x/G)-ox,j=Math.floor(g.z/G)-oz;if(i<1||j
  for(let s=0;s<3;s++){let best=dist[j*N+i]<0?1e9:dist[j*N+i],bi=i,bj=j;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const v=dist[(j+dz)*N+i+dx];if(v>=0&&v<best&&!(dx&&dz&&(wall[j*N+i+dx]||wall[(j+dz)*N+i]))){best=v;bi=i+dx;bj=j+dz;}}
   if(bi===i&&bj===j)break;i=bi;j=bj;found=true;}
  return found?[(i+ox+.5)*G,(j+oz+.5)*G]:null;}
-function sight(x,z,x2,z2){const d=Math.hypot(x2-x,z2-z),n=Math.ceil(d/.15),walls=near3().flatMap(b=>b.solids.filter(q=>q[4]>=H));
+function sight(x,z,x2,z2){const d=Math.hypot(x2-x,z2-z),n=Math.ceil(d/.08),walls=near3().flatMap(b=>b.solids.filter(q=>q[4]>=H));
  for(const R of rooms())if(!(doors[R.key]&&doors[R.key].open))walls.push(doorBox(R.door));
  for(let s=1;s<n;s++){const px=x+(x2-x)*s/n,pz=z+(z2-z)*s/n;if(walls.some(q=>inBox(q,px,pz)))return false;}return true;}
-function pushOut(g){const r=.24;for(const b of near3())for(const q of b.solids){const nx=Math.max(q[0],Math.min(g.x,q[2])),nz=Math.max(q[1],Math.min(g.z,q[3])),dx=g.x-nx,dz=g.z-nz,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){g.x=nx+dx/d*r;g.z=nz+dz/d*r;}}}
+function pushOut(g){const r=.24;for(const q of near3().flatMap(b=>b.solids.concat(b.rooms.filter(R=>!(doors[R.key]&&doors[R.key].open)).map(R=>doorBox(R.door))))){const nx=Math.max(q[0],Math.min(g.x,q[2])),nz=Math.max(q[1],Math.min(g.z,q[3])),dx=g.x-nx,dz=g.z-nz,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){g.x=nx+dx/d*r;g.z=nz+dz/d*r;}}}
 const vol=d=>Math.max(0,1-d/18),pan=(x,z)=>{const dx=x-P1.x,dz=z-P1.z,d=Math.hypot(dx,dz)||1;return(dx*Math.cos(P1.yaw)-dz*Math.sin(P1.yaw))/d;};
 const sound=(g,n,v,rate)=>{const d=Math.hypot(g.x-P1.x,g.z-P1.z);if(d<18)Snd.play(n,v*vol(d),pan(g.x,g.z),rate);};
 /* ---------- health ---------- */
@@ -101,7 +101,7 @@ ghostAI=dt=>{noise.t-=dt;pathT-=dt;if(pathT<=0){field();pathT=.35;}
   if(g.hit>0){g.hit-=dt;setAnim(g,'HitReact',dt);continue;}
   if((g.stun||0)>0){g.stun-=dt;setAnim(g,'Idle',dt);continue;}
   if(g.atk>0){g.atk+=dt;setAnim(g,'Punch',dt);g.head=Math.atan2(P1.x-g.x,P1.z-g.z);
-   if(!g.struck&&g.atk>.4){g.struck=true;if(d<1.55&&P1.y<1.2&&!window.CLIMB){hurt(T.dmg);if(hp<=0){end('ভূত! মনস্টার তোমাকে মেরে ফেলেছে');return true;}}}
+   if(!g.struck&&g.atk>.4){g.struck=true;if(d<1.55&&P1.y<1.2&&!window.CLIMB&&sight(g.x,g.z,P1.x,P1.z)){hurt(T.dmg);if(hp<=0){end('ভূত! মনস্টার তোমাকে মেরে ফেলেছে');return true;}}}
    if(g.atk>.9){g.atk=0;g.cool=.9;}continue;}
   const seen=d<14&&sight(g.x,g.z,P1.x,P1.z);
   if(g.roar>0){g.roar-=dt;g.head=Math.atan2(P1.x-g.x,P1.z-g.z);setAnim(g,'Wave',dt);continue;}
@@ -115,9 +115,8 @@ ghostAI=dt=>{noise.t-=dt;pathT-=dt;if(pathT<=0){field();pathT=.35;}
   g.sp+=(top*Math.max(.15,Math.cos(diff))-g.sp)*Math.min(1,dt*3);
   const x=g.x,z=g.z;moveGhost(g,Math.sin(g.head)*g.sp*dt,Math.cos(g.head)*g.sp*dt,dt);pushOut(g);
   for(const o of ghosts){if(o===g)continue;const a=g.x-o.x,b=g.z-o.z,l=Math.hypot(a,b);if(l<.6&&l>1e-3){g.x+=a/l*(.6-l)*.5;g.z+=b/l*(.6-l)*.5;}}
-  for(const R of rooms())if(!R.locked&&!(doors[R.key]&&doors[R.key].open)&&Math.hypot(R.door.x-g.x,R.door.z-g.z)<1.1){doors[R.key]={open:true,a:doors[R.key]?doors[R.key].a:0};sound(g,'door_creak_slow_01',.8);}
   const moved=Math.hypot(g.x-x,g.z-z);setAnim(g,moved>.004?'Walk':'Idle',dt,g.sp/(T.h*.72));
-  g.stride+=moved;if(g.stride>T.h*.42){g.stride=0;sound(g,'creature_step_heavy',.7,g.k==='ninja'?1.3:1);}
+  g.stride+=moved;if(g.stride>T.h*.42){g.stride=0;sound(g,'creature_step_heavy',.4,g.k==='ninja'?1.3:1);}
   if(d>45){Object.assign(g,spawn());g.k=null;}}
  return false;};
 function setAnim(g,n,dt,rate){if(g.anim!==n){g.anim=n;g.at=0;}else g.at+=dt*(n==='Walk'?rate||1:n==='Punch'?1:.9);}
@@ -148,7 +147,7 @@ function roomExtra(R){let l=roomCache.get(R.key);if(l)return l;if(R.locked)retur
  roomCache.set(R.key,l);return l;}
 function around(){const got=new Set(save.got);return rooms().flatMap(roomExtra).concat(extra).filter(o=>!got.has(o.id));}
 function nearExtra(){let best=null,bd=1.6;for(const o of around()){const d=Math.hypot(o.x-P1.x,o.z-P1.z);if(d<bd&&Math.abs(P1.y-o.y)<1&&sight(P1.x,P1.z,o.x,o.z)){best=o;bd=d;}}return best;}
-function collect(o){save.got.push(o.id);if(save.got.length>600)save.got.shift();const i=extra.indexOf(o);if(i>=0)extra.splice(i,1);bend=.45;Snd.play('ui_item_pickup',.9);
+function collect(o){save.got.push(o.id);if(save.got.length>600)save.got.shift();const i=extra.indexOf(o);if(i>=0)extra.splice(i,1);ACT('pick');Snd.play('ui_item_pickup',.9);
  let note='';if(o.k==='ammo'){save.res+=10;note=' · গুলি +১০';}
  else{save.bag[o.k]=(save.bag[o.k]||0)+1;
   if(o.k==='WoodLog'){save.wood+=3;note=' · কাঠ +৩';}else if(o.k==='BearTrap_Open'){save.iron+=2;note=' · লোহা +২';}else if(/Battery/.test(o.k)){M.juice=45;note=' · টর্চ চার্জ';}}
@@ -222,7 +221,8 @@ const dr=draw;draw=()=>{dr();const u=world.u;gl.useProgram(world.p);
  gl.useProgram(world.p);gl.bindVertexArray(null);
  $('hpb').firstChild.style.cssText=`width:${Math.max(0,hp)}%;background:${hp>50?'#4c5':hp>25?'#ea3':'#e33'}`;
  $('ammo').textContent=reloading>0?'ভরছে…':`${bn(save.mag)} / ${bn(save.res)}`;};
-function path(x,z){let i=Math.floor(x/G)-ox,j=Math.floor(z/G)-oz;const in_=(i,j)=>i>0&&j>0&&i<N-1&&j<N-1;
+function path(x,z){field(false);const out=trace(x,z);field();return out;}
+function trace(x,z){let i=Math.floor(x/G)-ox,j=Math.floor(z/G)-oz;const in_=(i,j)=>i>0&&j>0&&i<N-1&&j<N-1;
  if(!in_(i,j)){const dx=x-P1.x,dz=z-P1.z,k=20/Math.max(Math.abs(dx),Math.abs(dz));i=Math.floor((P1.x+dx*k)/G)-ox;j=Math.floor((P1.z+dz*k)/G)-oz;}
  let best=-1,bs=1e9;for(let r=0;r<=5&&best<0;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){if(!in_(i+a,j+b))continue;const v=dist[(j+b)*N+i+a];if(v>=0&&v<bs){bs=v;best=(j+b)*N+i+a;}}
  const out=[];for(let c=best,n=0;c>=0&&dist[c]>0&&n<300;n++){const cx=c%N,cz=c/N|0;if(n%2===0)out.push([(cx+ox+.5)*G,(cz+oz+.5)*G]);let next=-1,low=dist[c];
