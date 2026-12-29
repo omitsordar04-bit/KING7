@@ -52,7 +52,7 @@ function makeMouth(C,V,col,J,W){const m=f32(C.a.Idle.m),N=V.length/3,eyes=[];
   tri([[x-s,y+.012,Z+.004],[x,y+.012-len,Z+.006],[x+s,y+.012,Z+.004]],[222,210,170],[0,0,0]);
   tri([[x-s,y-.012,Z+.005],[x+s,y-.012,Z+.005],[x,y-.012+len*.8,Z+.007]],[205,190,150],[1,1,1]);}
  return{p:new Float32Array(P_),n:new Float32Array(Nn),c:new Uint8Array(Cc),j:new Uint8Array(Jj),w:new Float32Array(Ww),low:new Float32Array(Lo),i:new Uint16Array(Ii),down:dir([0,-.075,0])};}
-function monMesh(k){if(MESH[k])return MESH[k];const C=MON[k],V=f32(C.v),ix=new Uint16Array(b64bytes(C.i).buffer),nor=new Float32Array(V.length);
+function monMesh(k){if(MESH[k])return MESH[k];const C=MON[k],V=f32(C.v),ix=new Uint16Array(b64bytes(C.i).buffer);let nor=new Float32Array(V.length);
  for(let t=0;t<ix.length;t+=3){const p=[0,1,2].map(i=>ix[t+i]*3),u=[0,1,2].map(i=>V[p[1]+i]-V[p[0]+i]),w=[0,1,2].map(i=>V[p[2]+i]-V[p[0]+i]);
   const f=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];for(const q of p)for(let i=0;i<3;i++)nor[q+i]+=f[i];}
  let pos=V,col=b64bytes(C.c),J=b64bytes(C.j),W=f32(C.w),index=ix,low=new Float32Array(V.length/3),down=[0,0,0];

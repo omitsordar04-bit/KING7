@@ -8,22 +8,39 @@ vbo(V,0,3);vbo(b64bytes(C.c),1,3,gl.UNSIGNED_BYTE,true);vbo(J,2,4,gl.UNSIGNED_BY
 {const ix=new Uint16Array(b64bytes(C.i).buffer),col=b64bytes(C.c),n=V.length/3,key=v=>V[v*3].toFixed(4)+','+V[v*3+1].toFixed(4)+','+V[v*3+2].toFixed(4),N_={},sumc={},K_=[...Array(n).keys()].map(key);
  for(let t=0;t<ix.length;t+=3){const[a,b,c]=[ix[t],ix[t+1],ix[t+2]],p=v=>[V[v*3],V[v*3+1],V[v*3+2]],A_=p(a),u=p(b).map((x,i)=>x-A_[i]),w=p(c).map((x,i)=>x-A_[i]),f=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
   for(const v of[a,b,c]){const q=N_[K_[v]]||(N_[K_[v]]=[0,0,0]);for(let i=0;i<3;i++)q[i]+=f[i];const m=sumc[v]||(sumc[v]=[0,0,0,0]);for(const o of[a,b,c]){for(let i=0;i<3;i++)m[i]+=col[o*3+i];m[3]++;}}}
- const nor=new Float32Array(n*3),soft=col.slice();for(let v=0;v<n;v++){nor.set(N_[K_[v]]||[0,0,1],v*3);const face_=V[v*3+2]>1.55&&V[v*3+1]<-.04,m=sumc[v];if(m&&!face_)for(let i=0;i<3;i++)soft[v*3+i]=m[i]/m[3];}
+ const nor=new Float32Array(n*3),soft=col.slice();for(let v=0;v<n;v++){nor.set(N_[K_[v]]||[0,0,1],v*3);const face_=V[v*3+2]>1.55&&V[v*3+1]<-.04,m=sumc[v];if(m&&!face_)for(let i=0;i<3;i++)soft[v*3+i]=col[v*3+i]*.45+m[i]/m[3]*.55;}
  vbo(soft,1,3,gl.UNSIGNED_BYTE,true);vbo(nor,4,3);}
 const ix=new Uint16Array(b64bytes(C.i).buffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);gl.bindVertexArray(null);
 const skin2=prog(`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 c;layout(location=2)in vec4 j;layout(location=3)in vec4 wt;layout(location=4)in vec3 nr;
-uniform mat4 uVP,uM;uniform vec4 uB[162];out vec3 vP,vC,vN;
+uniform mat4 uVP,uM;uniform vec4 uB[162];out vec3 vP,vC,vN,vR;
 void main(){vec4 v=vec4(p,1.),m=vec4(nr,0.);vec3 s=vec3(0.),t=vec3(0.);
  for(int k=0;k<4;k++){int b=int(j[k])*3;s+=wt[k]*vec3(dot(uB[b],v),dot(uB[b+1],v),dot(uB[b+2],v));t+=wt[k]*vec3(dot(uB[b],m),dot(uB[b+1],m),dot(uB[b+2],m));}
- vec4 w=uM*vec4(s,1.);vP=w.xyz;vC=c;vN=mat3(uM)*t;gl_Position=uVP*w;}`,`#version 300 es
-precision highp float;in vec3 vP,vC,vN;out vec4 o;
+ vec4 w=uM*vec4(s,1.);vP=w.xyz;vC=c;vN=mat3(uM)*t;vR=p;gl_Position=uVP*w;}`,`#version 300 es
+precision highp float;in vec3 vP,vC,vN,vR;out vec4 o;
 uniform vec3 uCam,uDir,uFog,uTint;uniform float uAmb,uTorch,uFar,uGlow,uAlpha;
+float hs(vec3 q){return fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);}
+float ns(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
+ return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec3 tc=uCam-vP;float d=length(tc);vec3 v=tc/d,n=normalize(vN);if(dot(n,v)<-.25)n=-n;
- vec3 key=normalize(vec3(.5,.7,.35)),sky=mix(vec3(.42,.34,.30),vec3(.72,.76,.86),n.y*.5+.5);
- vec3 light=(sky+vec3(1.,.92,.8)*max(dot(n,key),0.)*.55)*uAmb+vec3(1.,.93,.78)*uTorch;
- vec3 c=vC*uTint*(light+uGlow)+vec3(.45,.55,.8)*pow(1.-max(dot(n,v),0.),3.)*.35*uAmb;
- c+=pow(max(dot(n,normalize(v+key)),0.),24.)*.08*uAmb;
+ vec3 base=vC;
+ /* material guessed from the colour: skin, denim, other cloth or hair */
+ float skin=step(.42,base.r)*step(base.g*1.12,base.r)*step(base.b*1.02,base.g)*step(base.r,base.g*1.9);
+ float denim=step(base.r*1.15,base.b)*(1.-skin);
+ float fade=1.-smoothstep(3.,7.,d);
+ float grain=ns(vR*170.)-.5,fold=ns(vR*vec3(14.,14.,28.))-.5;
+ base*=1.+(grain*mix(.15,.05,skin)+fold*mix(.16,.05,skin))*fade;
+ base=mix(vec3(dot(base,vec3(.299,.587,.114))),base,1.12);
+ vec3 key=normalize(vec3(.5,.7,.35)),fill=normalize(vec3(-.7,.2,-.3)),sky=mix(vec3(.34,.28,.26),vec3(.66,.72,.86),n.y*.5+.5);
+ float wrap=mix(0.,.35,skin),dif=max((dot(n,key)+wrap)/(1.+wrap),0.);
+ vec3 light=(sky+vec3(1.12,.98,.82)*dif*.72+vec3(.25,.32,.5)*max(dot(n,fill),0.)*.4)*uAmb+vec3(1.,.93,.78)*uTorch;
+ vec3 c=base*uTint*(light+uGlow);
+ c+=skin*vec3(.07,.018,.008)*(1.-dif)*uAmb;
+ float nh=max(dot(n,normalize(v+key)),0.);
+ float gloss=skin*pow(nh,18.)*.12+denim*pow(nh,12.)*.14+(1.-skin)*(1.-denim)*(pow(nh,28.)*.2+pow(nh,6.)*.05);
+ c+=vec3(1.,.95,.88)*gloss*(1.+grain*.9*fade)*uAmb;
+ c+=vec3(.55,.68,1.)*pow(1.-max(dot(n,v),0.),3.)*.42*uAmb;
+ c=mix(c,c*c*(3.-2.*c),.22*step(max(c.r,max(c.g,c.b)),1.));
  o=vec4(mix(c,uFog,smoothstep(uFar*.45,uFar,d)),uAlpha);}`);
 const A={};for(const k in C.a)A[k]={f:C.a[k].f,d:C.a[k].d,m:F(C.a[k].m)};
 const N=C.nb*12,pose=new Float32Array(N);
