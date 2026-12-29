@@ -44,9 +44,7 @@ function support(o,x,z,below){let y=cubeTop(x,z,below);for(const f of furn())if(
 hb('put',()=>H1&&place());
 hb('mode',()=>{rotMode=!rotMode;$('mode').classList.toggle('on',rotMode);});
 hb('bag',()=>{if(!H1||H1.isF)return;const it=H1.o,k=it.kind;drop();taken.add(it.id);
- if(M.type==='dark'&&P1.torch){M.time-=20;return;}
- if(k===M.need[M.i]){M.i++;if(M.i===M.need.length){save.level++;store();end('মিশন সফল');}}
- else if(M.type==='memory')M.i=0;else if(M.type!=='hunt')M.time-=30;});
+});
 addEventListener('pointermove',e=>{if(H1&&rotMode&&look&&e.pointerId===look.id){H1.ry+=(e.clientX-look.x)*.02;H1.rx+=(e.clientY-look.y)*.02;look.x=e.clientX;look.y=e.clientY;e.stopImmediatePropagation();}},true);
 /* push (hold) and tip */
 let pid=null;
@@ -79,20 +77,7 @@ function physics(dt){const all=furn();
   if(!blocked(q,f)){const top=(f.y||0)+f.h;for(const o of[...all,...items()])if(o!==f&&(o.y||0)>=top-.1&&inBox(f.box,o.x,o.z)){o.x+=d[0]*sp;o.z+=d[1]*sp;if(o.box)o.box=[o.box[0]+d[0]*sp,o.box[1]+d[1]*sp,o.box[2]+d[0]*sp,o.box[3]+d[1]*sp];}
    f.box=q;f.x+=d[0]*sp;f.z+=d[1]*sp;P1.x+=d[0]*sp;P1.z+=d[1]*sp;collide();}
   ft-=dt;if(ft<=0){ft=.33;scrape();if(Math.random()<.4)grunt();makeNoise(f.x,f.z);}}}
-/* ghosts behave according to the mission; returns true when caught */
-function ghostAI(dt){noise.t-=dt;const[fx,fz]=fwd();
- for(const[n,g]of ghosts.entries()){const dx=P1.x-g.x,dz=P1.z-g.z,d=Math.hypot(dx,dz)||1,seen=-(dx*fx+dz*fz)/d>.75,lit=P1.torch&&seen;
-  g.mood=g.mood||Math.random()*7;g.stun=(g.stun||0)-dt;if(g.stun>0)continue;
-  let tx=P1.x,tz=P1.z,v=Math.min(3.2,1.1+save.level*.12)*(M.mod==='fast'?1.4:1);const t=performance.now()/1500+g.mood;
-  if(M.type==='ritual'){const it=items().find(i=>i.kind===M.need[M.i]);if(it&&d>7){tx=it.x+Math.cos(t)*2.5;tz=it.z+Math.sin(t)*2.5;}}
-  else if(M.type==='memory'){v=seen&&d<14?0:v*1.25;}
-  else if(M.type==='dark'){v*=P1.torch?1.5:d<6?.8:.4;}
-  else if(M.type==='quiet'){if(noise.t>0){tx=noise.x;tz=noise.z;v*=1.6;}else if(d>3.5){tx=g.x+Math.cos(t);tz=g.z+Math.sin(t);v*=.5;}}
-  else if(d>4){const a=n*2.1;tx+=Math.cos(a)*3;tz+=Math.sin(a)*3;}
-  if(lit&&M.type!=='dark')v*=.35;
-  const ex=tx-g.x,ez=tz-g.z,e=Math.hypot(ex,ez);if(e>.2){moveGhost(g,ex/e*v*dt,ez/e*v*dt,dt);}
-  if(d>50)Object.assign(g,spawn());if(d<.7){end('ভূত তোমাকে ধরে ফেলেছে');return true;}}
- return false;}
+function ghostAI(){return false;}
 /* drawing */
 const box=(a,b,c,col)=>{const B=new Builder();B.box(-a,-b,-c,a,b,c,col);return B.mesh();};
 const palm=box(.04,.018,.065,[196,140,108]),arm=box(.042,.042,.17,[60,70,95]),fm={};
@@ -121,7 +106,6 @@ update=dt=>{N3=null;if(paused){pushing=null;return;}
  $('face').style.display=pushing||bend>0?'block':'none';};
 /* a held item must not be drawn twice */
 const draw1=draw;draw=()=>{const h=H1&&!H1.isF&&H1.o.id;if(h)taken.add(h);draw1();if(h)taken.delete(h);};
-const nm=newMission;newMission=()=>{if(H1)drop();pushing=null;nm();};
 grab=lift;btn('bUse','hand',lift);btn('bRun','push',push);btn('bDrop','tip',tip);
 $('bRun').innerHTML='ঠেলো';$('bDrop').innerHTML='উল্টাও';
 $('bRun').addEventListener('pointerdown',e=>pid=e.pointerId);

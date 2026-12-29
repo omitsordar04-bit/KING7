@@ -8,8 +8,7 @@ function persist(){for(const b of blocks.values())for(const R of b.rooms){for(co
   for(const i of R.items)if(!i.held)world2[i.id]={x:i.x,y:i.y,z:i.z};}
  try{localStorage.bgw3=JSON.stringify({M,p:[P1.x,P1.z,P1.yaw],taken:[...taken],cubes:[...cubes],w:world2});}catch(e){}}
 const s=read();
-if(s){Object.assign(world2,s.w);Object.assign(M,s.M);s.taken.forEach(t=>taken.add(t));s.cubes.forEach(([k,h])=>cubes.set(k,h));[P1.x,P1.z,P1.yaw]=s.p;
- for(const b of blocks.values())for(const R of b.rooms){R.restored=false;room(R.bx,R.bz,R.i,R.j);}
- ghosts=ghosts.map(()=>spawn());brief(false);}
+if(s){Object.assign(world2,s.w);M.lit=(s.M&&s.M.lit)||{};s.taken.forEach(t=>taken.add(t));s.cubes.forEach(([k,h])=>cubes.set(k,h));[P1.x,P1.z,P1.yaw]=s.p;
+ for(const b of blocks.values())for(const R of b.rooms){R.restored=false;room(R.bx,R.bz,R.i,R.j);}}
 for(const b of blocks.values())for(const R of b.rooms)for(const f of R.furn){f.ox??=f.x;f.oz??=f.z;}
 setInterval(persist,3000);document.addEventListener('visibilitychange',()=>document.hidden&&persist());

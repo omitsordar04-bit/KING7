@@ -20,12 +20,16 @@ useSkin();{const img=new Image();img.onload=()=>useSkin(img);img.src=C.t;}
 const ix=new Uint16Array(b64bytes(C.i).buffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);gl.bindVertexArray(null);
 const skin2=prog(`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec2 c;layout(location=2)in vec4 j;layout(location=3)in vec4 wt;layout(location=4)in vec3 nr;
-uniform mat4 uVP,uM;uniform vec4 uB[162];out vec3 vP,vN,vR;out vec2 vC;
-void main(){vec4 v=vec4(p,1.),m=vec4(nr,0.);vec3 s=vec3(0.),t=vec3(0.);
+uniform mat4 uVP,uM;uniform vec4 uB[162];uniform vec4 uForm;out vec3 vP,vN,vR;out vec2 vC;
+void main(){vec3 q=p;
+ /* NPC body shape; all zero for the player */
+ if(p.z>1.52)q=vec3(0.,0.,1.55)+(q-vec3(0.,0.,1.55))*(1.+uForm.x);else if(abs(p.x)<.26){q.xy*=1.+uForm.y;}
+ if(uForm.w>0.&&p.z<1.05&&p.z>.3&&abs(p.x)<.3){float f=uForm.w*smoothstep(1.05,.45,p.z);q.x*=1.+f*.5;q.y*=1.+f*.9;}
+ vec4 v=vec4(q,1.),m=vec4(nr,0.);vec3 s=vec3(0.),t=vec3(0.);
  for(int k=0;k<4;k++){int b=int(j[k])*3;s+=wt[k]*vec3(dot(uB[b],v),dot(uB[b+1],v),dot(uB[b+2],v));t+=wt[k]*vec3(dot(uB[b],m),dot(uB[b+1],m),dot(uB[b+2],m));}
  vec4 w=uM*vec4(s,1.);vP=w.xyz;vC=c;vN=mat3(uM)*t;vR=p;gl_Position=uVP*w;}`,`#version 300 es
 precision highp float;in vec3 vP,vN,vR;in vec2 vC;out vec4 o;uniform sampler2D uSkin;
-uniform vec3 uCam,uDir,uFog,uTint;uniform float uAmb,uTorch,uFar,uGlow,uAlpha;
+uniform vec3 uCam,uDir,uFog,uTint;uniform float uAmb,uTorch,uFar,uGlow,uAlpha;uniform vec4 uTop,uLow,uHair,uForm;
 float hs(vec3 q){return fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float ns(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
  return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -34,6 +38,9 @@ void main(){vec3 tc=uCam-vP;float d=length(tc);vec3 v=tc/d,n=normalize(vN);if(do
  /* material guessed from the colour: skin, denim, other cloth or hair */
  float skin=step(.42,base.r)*step(base.g*1.12,base.r)*step(base.b*1.02,base.g)*step(base.r,base.g*1.9);
  float denim=step(base.r*1.15,base.b)*(1.-skin);
+ float lum=dot(base,vec3(.3,.59,.11));
+ if(skin<.5){if(vR.z>1.52)base=mix(base,uHair.rgb*(.55+lum),uHair.a);else if(vR.z>.98)base=mix(base,uTop.rgb*(.45+lum*.9),uTop.a);else if(vR.z>.11)base=mix(base,uLow.rgb*(.55+lum*.9),uLow.a);}
+ if(uForm.w>.8&&vR.z>.3&&vR.z<1.)base=uLow.rgb*(.7+lum*.4);
  float head=smoothstep(1.48,1.53,vR.z),fade=(1.-smoothstep(3.,7.,d))*(1.-head);
  float grain=0.;
  vec3 key=normalize(vec3(.5,.7,.35)),fill=normalize(vec3(-.7,.2,-.3)),sky=mix(vec3(.34,.28,.26),vec3(.66,.72,.86),n.y*.5+.5);
@@ -123,6 +130,40 @@ draw=()=>{d0();
  gl.uniform3f(s.uFog,.045,.04,.055);gl.uniform3f(s.uTint,1.08,1.06,1.04);gl.uniform1f(s.uFar,FAR);gl.uniform1f(s.uQ,save.q>1?1:0);gl.uniform1f(s.uTorch,P1.torch?.25:0);gl.uniform1f(s.uGlow,.06);gl.uniform1f(s.uAlpha,1);gl.uniform1f(s.uAmb,dark?.45:1);gl.uniform4fv(s.uL,new Float32Array(16));
  gl.uniformMatrix4fv(s.uM,false,M);gl.uniform4fv(s.uB,pose);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,ix.length,gl.UNSIGNED_SHORT,0);
  gl.useProgram(world.p);gl.bindVertexArray(null);};
+/* other people: same body, same walk clip as the player */
+const npose=new Float32Array(N),top=[];for(let v=0;v<V.length/3;v++)if(V[v*3+2]>TALL-.05)top.push(v);
+const hats={};
+function hat(kind,col,hair,beard){const key=kind+col+hair+beard;if(hats[key])return hats[key];const B=new Builder(),c=col.map(v=>v*255|0),h=hair.map(v=>v*255|0);
+ const b=(x0,y0,z0,x1,y1,z1,k)=>B.box(x0,y0,z0,x1,y1,z1,k);
+ if(kind==='long'){b(-.105,-.05,-.12,.105,.035,.07,h);b(-.11,-.42,-.14,.11,0,-.075,h);for(const s of[-1,1])b(s*.1-.02,-.3,-.08,s*.1+.02,0,.03,h);}
+ else if(kind==='bun'){b(-.095,-.04,-.11,.095,.025,.07,h);b(-.06,-.14,-.19,.06,-.03,-.1,h);}
+ else if(kind==='pony'){b(-.095,-.04,-.11,.095,.025,.07,h);b(-.035,-.3,-.18,.035,-.04,-.11,h);b(-.045,-.07,-.15,.045,-.03,-.11,c);}
+ else if(kind==='scarf'){b(-.12,-.05,-.135,.12,.05,.08,c);b(-.125,-.4,-.15,.125,0,-.08,c);for(const s of[-1,1])b(s*.11-.022,-.34,-.085,s*.11+.022,0,.05,c);}
+ else if(kind==='cap'){b(-.11,-.05,-.115,.11,.04,.09,c);b(-.08,-.05,.09,.08,-.025,.17,c);}
+ if(beard)b(-.055,-.29,.055,.055,-.2,.11,h);
+ return hats[key]=B.p.length?B.mesh():{n:0};}
+let nlast=0;
+window.NPCKIT=people=>{if(!people.length)return;const s=skin2.u,u=world.u,I=A.walk.m,c=A.walk;
+ const vp=viewProj(null,P1.yaw,P1.pitch,cv.width/cv.height),cp=Math.cos(P1.pitch),heads=[];
+ gl.useProgram(skin2.p);gl.uniform1i(s.uSkin,7);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,skinTex);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(s.uVP,false,vp);
+ gl.uniform3f(s.uCam,P1.x+Math.sin(P1.yaw)*2,P1.y+1.8,P1.z+Math.cos(P1.yaw)*2);gl.uniform3f(s.uDir,-Math.sin(P1.yaw)*cp,Math.sin(P1.pitch),-Math.cos(P1.yaw)*cp);gl.uniform1f(s.uTorch,P1.torch?.25:0);gl.bindVertexArray(vao);
+ const now=performance.now()/1000,dt=Math.min(.05,now-nlast)||.016;nlast=now;const R=A.run,rn=R.m;
+ for(const p of people){const x=p.phase*c.f,i=x|0,a=(i%c.f)*N,b=((i+1)%c.f)*N,t=x-i,m=c.m,y=p.phase*R.f,j=y|0,d=(j%R.f)*N,e=((j+1)%R.f)*N,q=y-j,rk=p.runK||0;
+  for(let n=0;n<N;n++){const w=m[a+n]*(1-t)+m[b+n]*t,r=rn[d+n]*(1-q)+rn[e+n]*q;npose[n]=I[idle*N+n]*(1-p.blend)+(w+(r-w)*rk)*p.blend;}
+  p.motion.step(npose,dt,{phase:p.phase,move:p.blend,run:rk*p.blend,vy:p.vy,yaw:p.face,crouch:p.hurt?.45:p.scared&&!p.walking?.6:0,carry:!!p.hold,push:false,aim:false},V,J,W);
+  STOOP(npose,p.stoop+(p.hurt||0)*-.9+Math.sin(now*1.7+p.id)*.015+(p.talk?Math.sin(now*5+p.id)*.04:0),p.talk?Math.sin(now*3.1+p.id)*.09:0,V,J,W);
+  if(p.climbing){const keep=pose.slice();pose.set(npose);reach(p.climbing);npose.set(pose);pose.set(keep);}
+  let low=0;if(p.vy===0&&p.tilt<.1){low=1e9;for(let n=0;n<soles.length;n+=3){const v=soles[n];let h=0;for(let k=0;k<4;k++){const o=J[v*4+k]*12+4;h+=W[v*4+k]*(npose[o]*V[v*3]+npose[o+1]*V[v*3+1]+npose[o+2]*V[v*3+2]+npose[o+3]);}low=Math.min(low,h);}}
+  const fall=-1.55*p.tilt,cf=Math.cos(fall),sf=Math.sin(fall),M=mul(mat(p.x,p.y-low*p.scale+p.tilt*.12,p.z,p.face+Math.PI,p.scale),new Float32Array([1,0,0,0,0,cf,sf,0,0,-sf,cf,0,0,0,0,1])),L=p.look;
+  gl.uniform4fv(s.uTop,L.top);gl.uniform4fv(s.uLow,L.low);gl.uniform4fv(s.uHair,L.hair);gl.uniform4fv(s.uForm,L.form);
+  gl.uniform1f(s.uAmb,darkBlock(Math.floor(p.x/P),Math.floor(p.z/P))?.45:1);gl.uniformMatrix4fv(s.uM,false,M);gl.uniform4fv(s.uB,npose);gl.drawElements(gl.TRIANGLES,ix.length,gl.UNSIGNED_SHORT,0);
+  const h=[0,0,0];for(const v of top)for(let k=0;k<4;k++){const o=J[v*4+k]*12,w=W[v*4+k];for(let r=0;r<3;r++)h[r]+=w*(npose[o+r*4]*V[v*3]+npose[o+r*4+1]*V[v*3+1]+npose[o+r*4+2]*V[v*3+2]+npose[o+r*4+3]);}
+  const k=1+L.form[0];heads.push([mul(M,mat(h[0]/top.length,h[1]/top.length+(TALL-1.55)*L.form[0],h[2]/top.length,0,k)),p]);}
+ /* put the uniforms back for the player */
+ for(const n of['uTop','uLow','uHair','uForm'])gl.uniform4f(s[n],0,0,0,0);
+ gl.useProgram(world.p);gl.uniform1f(u.uAmb,1);
+ for(const[M,p]of heads){const m=hat(p.hat,p.hatCol,p.look.hair.slice(0,3),p.beard);if(!m.n)continue;gl.uniformMatrix4fv(u.uM,false,M);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
+ gl.bindVertexArray(null);};
 /* icon-only buttons */
 const P_={build:'<path d="M12 3l8 4.5v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',smash:'<path d="M14 4l6 6-3 3-6-6zM12.500 9.500L3 19l2 2 9.500-9.500"/>',
  push:'<circle cx="7" cy="5" r="2"/><path d="M7 8l3 5-2 7M10 13l3 7M8 9l7 2M17 4v16h4V4z"/>',tip:'<path d="M4 20h16M7 20L4 9l8-3 4 11M15 4c3 0 5 2 5 5M18 8l2 2 2-2"/>',

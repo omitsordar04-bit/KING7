@@ -178,8 +178,6 @@ document.body.insertAdjacentHTML('beforeend',`<style>#screen b svg{width:30px;he
 #ammo{position:fixed;right:calc(20px*var(--b));bottom:calc(314px*var(--b));font-size:15px;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none;z-index:4}
 #bFire{border-color:#ff7a5c}</style><div id="hpb"><i></i></div><div id="ammo"></div>`);
 /* ---------- game loop ---------- */
-const reset=()=>{hp=100;corpses.length=0;waiting.length=0;extra.length=0;roomCache.clear();save.got=[];save.mag=8;save.res=Math.max(save.res,32);reloading=0;order=0;};
-const nm=newMission;newMission=()=>{reset();nm();};
 const up=update;update=dt=>{up(dt);if(paused){trigger=null;return;}
  cool-=dt;aimT-=dt;flash-=dt;calm+=dt;if(tracer&&(tracer.t-=dt)<0)tracer=null;
  if(reloading>0){reloading-=dt;if(reloading<=0){const n=Math.min(8-save.mag,save.res);save.mag+=n;save.res-=n;}}
@@ -228,5 +226,5 @@ function trace(x,z){let i=Math.floor(x/G)-ox,j=Math.floor(z/G)-oz;const in_=(i,j
  const out=[];for(let c=best,n=0;c>=0&&dist[c]>0&&n<300;n++){const cx=c%N,cz=c/N|0;if(n%2===0)out.push([(cx+ox+.5)*G,(cz+oz+.5)*G]);let next=-1,low=dist[c];
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const q=(cz+b)*N+cx+a;if(in_(cx+a,cz+b)&&dist[q]>=0&&dist[q]<low){low=dist[q];next=q;}}c=next;}
  return out.reverse();}
-window.HUNT={path,fire,reload,heal,collect,around,get hp(){return hp;},corpses};
+window.HUNT={brawl(n){hp=Math.max(Math.min(hp,10),hp-n);calm=0;const h=$('hurt');h.style.opacity=.5;setTimeout(()=>h.style.opacity=0,180);grunt();if(navigator.vibrate)navigator.vibrate(60);},path,fire,reload,heal,collect,around,get hp(){return hp;},corpses};
 })();

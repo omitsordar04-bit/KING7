@@ -5,12 +5,6 @@ KEYS.push('looted');
 document.body.insertAdjacentHTML('beforeend','<div id="res" style="position:fixed;left:10px;top:10px;font-size:13px;line-height:1.6;background:#0008;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:60%;z-index:4"></div>');
 let msg='',msgT=0,desc=null,onLad=false,hideT=0,hid=false;
 const say=t=>{msg=t;msgT=2.5;};
-const TASK={ladder:'মই বেয়ে উপরে ওঠো',trap:'ফাঁদে একটা ভূত ধরো',hide:'গোপন ঘরে ১০ সেকেন্ড লুকাও',wreck:'২টা আসবাব ভাঙো'};
-function setTask(){if(M.task)return;const k=Object.keys(TASK);M.task=k[rand(k.length)];M.done=false;M.n=0;M.time=Math.round(M.time*.85);ghosts.push(spawn());}
-function done(k){if(M.task!==k||M.done)return;M.done=true;say('বাড়তি কাজ শেষ!');if(M.i>=M.need.length){save.level++;store();end('মিশন সফল');}}
-const end0=end;
-end=t=>{if(t==='মিশন সফল'&&M.task&&!M.done){save.level--;store();say('আগে বাকি কাজ: '+TASK[M.task]);return;}end0(t);};
-
 /* ladder and trap */
 const mk=f=>{const B=new Builder();f(B);return B.mesh();};
 const ladMesh=mk(B=>{for(const x of[-.3,.24])B.tbox(x,0,-.035,x+.06,H+.14,.035,[70,190,255],LY.metal,.5);
@@ -40,7 +34,7 @@ function enclosed(){let own=0;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){let
   if(!found)return false;if(found===2)own++;}return own>=2;}
 
 const upd3=update;
-update=dt=>{if(paused)return upd3(dt);setTask();
+update=dt=>{if(paused)return upd3(dt);
  if(desc){const c=desc;c.t+=dt/1.5;const t=Math.min(1,c.t),out=Math.min(1,t/.35),low=Math.max(0,(t-.35)/.65);
   const m=move;move=null;const k={...keys};for(const i in keys)keys[i]=false;upd3(dt);move=m;Object.assign(keys,k);
   P1.x=c.a[0]+(c.b[0]-c.a[0])*out;P1.z=c.a[2]+(c.b[2]-c.a[2])*out;P1.y=c.a[1]+(c.b[1]-c.a[1])*low*low*(3-2*low);P1.vy=0;
@@ -50,7 +44,7 @@ update=dt=>{if(paused)return upd3(dt);setTask();
   return(P1.x-o.x)*fx+(P1.z-o.z)*fz<.15||!wallAt(o.x+fx*.14,o.z+fz*.14,.02);});
  const f=(move?-move.dy:0)+(keys.KeyW?1:0)-(keys.KeyS?1:0);
  if(lad&&!climb&&(onLad?P1.y>lad.y+.02:f>.3)&&P1.y<Math.min(lad.y+H,H-.02)){const x=P1.x,z=P1.z,y=P1.y,m=move,k={...keys};move=null;for(const i in keys)keys[i]=false;upd3(dt);move=m;Object.assign(keys,k);
-  P1.x=x;P1.z=z;P1.vy=0;P1.y=Math.max(lad.y,Math.min(H-.01,y+f*1.1*dt));onLad=P1.y>lad.y+.02;bend=.1;if(f<-.3)P1.pitch+=(-.8-P1.pitch)*dt*3;if(P1.y>=H-.03){done('ladder');for(let d=.1;d<=1;d+=.1){const q=wallAt(x-Math.sin(lad.ry)*d,z-Math.cos(lad.ry)*d,.02);if(!q)continue;
+  P1.x=x;P1.z=z;P1.vy=0;P1.y=Math.max(lad.y,Math.min(H-.01,y+f*1.1*dt));onLad=P1.y>lad.y+.02;bend=.1;if(f<-.3)P1.pitch+=(-.8-P1.pitch)*dt*3;if(P1.y>=H-.03){for(let d=.1;d<=1;d+=.1){const q=wallAt(x-Math.sin(lad.ry)*d,z-Math.cos(lad.ry)*d,.02);if(!q)continue;
     const[bx,bz]=onTop(q,x,z);climb={leap:true,t:0,T:.45,up:.25,a:[x,P1.y,z],b:[bx,H,bz]};onLad=false;break;}}return;}
  onLad=!!lad&&P1.y>lad.y+.02;
  const px=P1.x,py=P1.y,pz=P1.z,ground=P1.vy===0&&!climb;
@@ -60,13 +54,13 @@ update=dt=>{if(paused)return upd3(dt);setTask();
   if(l>1e-4){const x=px+dx/l*.55,z=pz+dz/l*.55,y=topAt(x,z,py-.3).y;
    if(py-y>.5&&!walled([x-.2,z-.2,x+.2,z+.2])){desc={t:0,a:[px,py,pz],b:[x,y,z],p:P1.pitch};P1.x=px;P1.y=py;P1.z=pz;P1.vy=0;grunt();}}}
  for(const g of ghosts){const i=save.objs.findIndex(o=>o.type==='trap'&&Math.hypot(o.x-g.x,o.z-g.z)<.65);
-  if(i>=0){save.objs.splice(i,1);g.stun=8;thud();say('ভূত ফাঁদে পড়েছে!');done('trap');store();}}
+  if(i>=0){save.objs.splice(i,1);g.stun=8;thud();say('ভূত ফাঁদে পড়েছে!');store();}}
  /* loot from broken furniture, once per piece */
- for(const o of furn())if(o.broken&&!o.looted){o.looted=true;save.wood+=3;save.iron+=1;say('পেলে: কাঠ ৩, লোহা ১');M.n++;if(M.n>=2)done('wreck');store();}
- const h=enclosed();if(h&&!hid)say('তুমি লুকিয়ে আছ, শব্দ কোরো না');hid=h;hideT=h?hideT+dt:0;if(hideT>=10)done('hide');
+ for(const o of furn())if(o.broken&&!o.looted){o.looted=true;save.wood+=3;save.iron+=1;say('পেলে: কাঠ ৩, লোহা ১');store();}
+ const h=enclosed();if(h&&!hid)say('তুমি লুকিয়ে আছ, শব্দ কোরো না');hid=h;hideT=h?hideT+dt:0;
  if(hid&&noise.t<=0)for(const g of ghosts)if(Math.hypot(g.x-P1.x,g.z-P1.z)>1.5)g.stun=Math.max(g.stun||0,.2);
  msgT-=dt;};
 const draw3=draw;
 draw=()=>{draw3();const u=world.u;gl.useProgram(world.p);for(const o of save.objs){if(Math.hypot(o.x-P1.x,o.z-P1.z)>30)continue;const m=o.type==='ladder'?ladMesh:trapMesh;
   gl.uniformMatrix4fv(u.uM,false,mat(o.x,o.y,o.z,o.ry));gl.uniform1f(u.uAmb,.9);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
- $('res').innerHTML=`কাঠ ${bnum(save.wood)} · লোহা ${bnum(save.iron)}`+(M.task?`<br>${M.done?'✓ ':''}${TASK[M.task]}`:'')+(msgT>0?`<br><b>${msg}</b>`:'');};
+ $('res').innerHTML=`কাঠ ${bnum(save.wood)} · লোহা ${bnum(save.iron)}`+(msgT>0?`<br><b>${msg}</b>`:'');};

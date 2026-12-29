@@ -10,8 +10,7 @@ const CLIP={
  pick:{d:1.15,k:[[0,{}],[.4,{cr:1.2,ln:.3,up:-1.1,el:-.15,oup:-.35,oel:-.4}],[.55,{cr:1.2,ln:.3,up:-1.0,el:-.5,oup:-.4,oel:-.6}],[1,{}]]},
  drop:{d:1,k:[[0,{up:-.4,el:-1.3,oup:-.4,oel:-1.3}],[.45,{cr:1.1,ln:.28,up:-.8,el:-.2,oup:-.8,oel:-.2}],[1,{}]]},
  shove:{d:.7,k:[[0,{}],[.25,{up:.2,el:-1.9,oup:.2,oel:-1.9,cr:.3,ln:-.05}],[.45,{up:-1.35,el:-.2,oup:-1.35,oel:-.2,cr:.25,ln:.35,step:.45}],[1,{}]]}};
-let cur=null,at=0,left=false,carry=0,aim=0,push=0,air=0,land=0,fallV=0,clock=0,pyaw=0,bank=0,piv;const sm={};
-window.ACT=n=>{if(cur===n&&at<.3)return;cur=n;at=0;if(n==='punch')left=!left;window.ACTING=true;};
+let piv;
 /* joint = centre of the vertices shared by two neighbouring bones */
 function joints(V,J,W){const o={};for(const[a,b]of[[0,1],[1,2],[2,3],[0,5],[5,6],[6,7],[0,9],[9,10],[11,31],[12,13],[13,14],[35,36],[36,37]]){
  const p=[0,0,0];let s=0;for(let v=0;v<V.length/3;v++){let x=0,y=0;for(let k=0;k<4;k++){if(J[v*4+k]===a)x+=W[v*4+k];if(J[v*4+k]===b)y+=W[v*4+k];}const w=x*y;if(w){s+=w;for(let i=0;i<3;i++)p[i]+=V[v*3+i]*w;}}
@@ -23,9 +22,14 @@ function rot(P,j,list,a,axis){const q=piv[j];if(!q||Math.abs(a)<.001)return;
  for(const b of list)for(let n=0;n<4;n++){const one=n===3?1:0,i=b*12+u*4+n,k=b*12+v*4+n,y=P[i]-C[u]*one,z=P[k]-C[v]*one;P[i]=y*c-z*s+C[u]*one;P[k]=y*s+z*c+C[v]*one;}}
 function sample(c,t){let i=0;while(i<c.k.length-2&&t>c.k[i+1][0])i++;const[a,A]=c.k[i],[b,B]=c.k[i+1];let x=Math.max(0,Math.min(1,(t-a)/(b-a)));x=x*x*(3-2*x);
  const out={};for(const n of new Set([...Object.keys(A),...Object.keys(B)]))out[n]=(A[n]||0)+((B[n]||0)-(A[n]||0))*x;return out;}
-window.HUMAN=(P,dt,s,V,J,W)=>{piv||(piv=joints(V,J,W));clock+=dt;
+/* NPCs: stooped back and a small head nod while talking; keeps none of the player's state */
+window.STOOP=(P,a,nod,V,J,W)=>{piv||(piv=joints(V,J,W));rot(P,9,UPPER,a*.6,0);rot(P,10,CHEST,a*.4,0);rot(P,31,HEAD,-a*.7+nod,0);};
+/* every body (player and NPCs) gets its own state but the same moves */
+window.MOTION=player=>{let cur=null,at=0,left=false,carry=0,aim=0,push=0,air=0,land=0,fallV=0,clock=0,pyaw=0,bank=0;const sm={};
+const act=n=>{if(cur===n&&at<.3)return;cur=n;at=0;if(n==='punch')left=!left;if(player)window.ACTING=true;};
+const step=(P,dt,s,V,J,W)=>{piv||(piv=joints(V,J,W));clock+=dt;
  const ease=(x,to,r)=>x+(to-x)*Math.min(1,dt*r);
- let m={};if(cur){at+=dt/CLIP[cur].d;if(at>=1){cur=null;window.ACTING=false;}else m=sample(CLIP[cur],at);}
+ let m={};if(cur){at+=dt/CLIP[cur].d;if(at>=1){cur=null;if(player)window.ACTING=false;}else m=sample(CLIP[cur],at);}
  carry=ease(carry,s.carry&&cur!=='pick'?1:0,7);aim=ease(aim,s.aim?1:0,16);push=ease(push,s.push?1:0,6);
  if(s.vy!==0){fallV=Math.min(fallV,s.vy);air=ease(air,1,9);}else{if(fallV<-2)land=Math.min(.6,-fallV*.1);fallV=0;air=ease(air,0,14);}
  land=ease(land,0,6);
@@ -51,4 +55,6 @@ window.HUMAN=(P,dt,s,V,J,W)=>{piv||(piv=joints(V,J,W));clock+=dt;
   if(!isL){up+=-1.45*aim;el*=1-aim;}
   arm(isL,up,el,inw);}
 };
+return{act,step};};
+const me=MOTION(true);window.ACT=me.act;window.HUMAN=me.step;
 })();
