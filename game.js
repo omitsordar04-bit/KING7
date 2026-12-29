@@ -73,5 +73,5 @@ function draw(){const w=Math.round(innerWidth*Math.min(devicePixelRatio,SCALE)),
    const M=mul(mat(o.hinge[0],0,o.hinge[1],o.ry-(s?s.a*1.7:0),S),mat(.87,0,0,0,1));d(m,M,amb);}}}
 let last=performance.now(),frames=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);stream(false);draw();frames++;requestAnimationFrame(loop);}
-stream(true);addEventListener('load',()=>{last=performance.now();requestAnimationFrame(loop);});toast('গোলকধাঁধায় ঘুরে দেখো');
+stream(true);requestAnimationFrame(loop);toast('গোলকধাঁধায় ঘুরে দেখো');
 window.TEST={P1,doors,blocks,useDoor,get frames(){return frames;}};
