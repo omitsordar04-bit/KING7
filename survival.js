@@ -13,13 +13,15 @@ end=t=>{if(t==='মিশন সফল'&&M.task&&!M.done){save.level--;store();s
 
 /* ladder and trap */
 const mk=f=>{const B=new Builder();f(B);return B.mesh();};
-const ladMesh=mk(B=>{for(const x of[-.3,.24]){B.box(x,0,-.035,x+.06,1.92,.035,[112,72,38]);B.box(x+.012,0,-.045,x+.048,1.92,.045,[140,94,50]);B.box(x-.008,1.92,-.042,x+.068,1.96,.042,[80,52,30]);}
- for(let y=.24;y<1.9;y+=.27){B.box(-.25,y,-.022,.25,y+.05,.022,[158,110,60]);B.box(-.25,y+.008,-.032,.25,y+.042,.032,[175,126,72]);
-  for(const x of[-.3,.24])for(let r=0;r<3;r++)B.box(x-.006,y-.006+r*.022,-.05,x+.066,y+.008+r*.022,.05,[196,170,120]);}});
+const ladMesh=mk(B=>{for(const x of[-.3,.24])B.tbox(x,0,-.035,x+.06,H+.14,.035,[70,190,255],LY.metal,.5);
+ let i=0;for(let y=.24;y<H;y+=.27)B.tbox(-.25,y,-.03,.25,y+.06,.03,HUE[i++%HUE.length],LY.metal);});
 const trapMesh=mk(B=>{B.box(-.35,0,-.35,.35,.03,.35,[70,70,80]);for(let i=0;i<8;i++){const a=i*.785,x=Math.cos(a)*.27,z=Math.sin(a)*.27;B.box(x-.025,.03,z-.025,x+.025,.16,z+.025,[170,170,180]);}});
 function put(type,w,ir){if(paused||desc||H1)return;if(save.wood<w||save.iron<ir)return say(`লাগবে কাঠ ${bnum(w)}, লোহা ${bnum(ir)}। আসবাব ভাঙো`);
- const[fx,fz]=fwd(),x=P1.x+fx*.8,z=P1.z+fz*.8;if(walled([x-.2,z-.2,x+.2,z+.2]))return say('এখানে জায়গা নেই');
- save.wood-=w;save.iron-=ir;save.objs.push({type,x,z,y:topAt(x,z,P1.y+.1).y,ry:P1.yaw});bend=.6;tone('noise',0,0,.2,.4,700);makeNoise(x,z);store();}
+ const[fx,fz]=fwd();let x=P1.x+fx*.8,z=P1.z+fz*.8,ry=P1.yaw,lean=false;
+ if(type==='ladder')for(let d=.3;d<=1.5&&!lean;d+=.05){const q=wallAt(P1.x+fx*d,P1.z+fz*d,.02);if(!q)continue;lean=true;
+  [x,z]=onTop(q,P1.x+fx*d,P1.z+fz*d);if(alongX(q)){const s=Math.sign(P1.z-z)||1;z+=s*.14;ry=s>0?0:Math.PI;}else{const s=Math.sign(P1.x-x)||1;x+=s*.14;ry=s>0?Math.PI/2:-Math.PI/2;}}
+ if(!lean&&walled([x-.2,z-.2,x+.2,z+.2]))return say('এখানে জায়গা নেই');
+ save.wood-=w;save.iron-=ir;save.objs.push({type,x,z,y:topAt(x,z,P1.y+.1).y,ry});bend=.6;tone('noise',0,0,.2,.4,700);makeNoise(x,z);store();}
 const bnum=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 
 /* building now costs wood */
@@ -43,10 +45,13 @@ update=dt=>{if(paused)return upd3(dt);setTask();
   const m=move;move=null;const k={...keys};for(const i in keys)keys[i]=false;upd3(dt);move=m;Object.assign(keys,k);
   P1.x=c.a[0]+(c.b[0]-c.a[0])*out;P1.z=c.a[2]+(c.b[2]-c.a[2])*out;P1.y=c.a[1]+(c.b[1]-c.a[1])*low*low*(3-2*low);P1.vy=0;
   P1.pitch=c.p+(-.9-c.p)*Math.sin(t*Math.PI);bend=.1;if(t>=1){desc=null;thud();}return;}
- const lad=save.objs.find(o=>o.type==='ladder'&&Math.hypot(o.x-P1.x,o.z-P1.z)<.75);
+ /* a ladder leaning on a wall cannot be used from behind that wall */
+ const lad=save.objs.find(o=>{if(o.type!=='ladder'||Math.hypot(o.x-P1.x,o.z-P1.z)>=.75)return false;const fx=-Math.sin(o.ry),fz=-Math.cos(o.ry);
+  return(P1.x-o.x)*fx+(P1.z-o.z)*fz<.15||!wallAt(o.x+fx*.14,o.z+fz*.14,.02);});
  const f=(move?-move.dy:0)+(keys.KeyW?1:0)-(keys.KeyS?1:0);
- if(lad&&!climb&&(onLad?P1.y>lad.y+.02:f>.3)&&P1.y<lad.y+1.8){const x=P1.x,z=P1.z,y=P1.y,m=move,k={...keys};move=null;for(const i in keys)keys[i]=false;upd3(dt);move=m;Object.assign(keys,k);
-  P1.x=x;P1.z=z;P1.vy=0;P1.y=Math.max(lad.y,Math.min(lad.y+1.8,y+f*.9*dt));onLad=P1.y>lad.y+.02;bend=.1;if(f<-.3)P1.pitch+=(-.8-P1.pitch)*dt*3;if(P1.y>=lad.y+1.79)done('ladder');return;}
+ if(lad&&!climb&&(onLad?P1.y>lad.y+.02:f>.3)&&P1.y<Math.min(lad.y+H,H-.02)){const x=P1.x,z=P1.z,y=P1.y,m=move,k={...keys};move=null;for(const i in keys)keys[i]=false;upd3(dt);move=m;Object.assign(keys,k);
+  P1.x=x;P1.z=z;P1.vy=0;P1.y=Math.max(lad.y,Math.min(H-.01,y+f*1.1*dt));onLad=P1.y>lad.y+.02;bend=.1;if(f<-.3)P1.pitch+=(-.8-P1.pitch)*dt*3;if(P1.y>=H-.03){done('ladder');for(let d=.1;d<=1;d+=.1){const q=wallAt(x-Math.sin(lad.ry)*d,z-Math.cos(lad.ry)*d,.02);if(!q)continue;
+    const[bx,bz]=onTop(q,x,z);climb={leap:true,t:0,T:.45,up:.25,a:[x,P1.y,z],b:[bx,H,bz]};onLad=false;break;}}return;}
  onLad=!!lad&&P1.y>lad.y+.02;
  const px=P1.x,py=P1.y,pz=P1.z,ground=P1.vy===0&&!climb;
  upd3(dt);if(paused)return;

@@ -8,7 +8,7 @@ function makeMission(level,px,pz,R,lit){
  const rad=Math.min(130,28+level*5);
  let rooms=nearbyRooms(px,pz,rad).filter(r=>!r.locked);
  if(rooms.length<8)rooms=nearbyRooms(px,pz,90).filter(r=>!r.locked);
- const nSteps=Math.min(5,2+Math.floor((level-1)/3));
+ const nSteps=Math.min(5,3+Math.floor((level-1)/3));
  const types=['collect','deliver','search','visit','knock','light','survive','hide'];
  const steps=[],spawn=[],used={};let time=45;
  const randRoom=()=>pick(R,rooms);
@@ -32,14 +32,19 @@ function makeMission(level,px,pz,R,lit){
    step={t,kind,n:1,hide:tg.f.id,fx:tg.f.x,fz:tg.f.z,text:`${TYPE_BN[tg.r.type]}ের ${FURN_BN(tg.f.name)} ঘেঁটে লুকানো ${ITEMS[kind][0]} বের করো`};time+=45+dist(tg.r)*.8;}
   else if(t==='visit'){const ty=pick(R,TYPES),n=Math.min(10,3+more);if(rooms.filter(r=>r.type===ty).length<n)continue;
    step={t,type:ty,n,seen:[],text:`${bn(n)}টা আলাদা ${TYPE_BN[ty]}ে ঢোকো`};time+=n*22;}
-  else if(t==='knock'){const n=Math.min(15,4+more);step={t,n,seen:[],text:`ঘুষি মেরে ${bn(n)}টা চেয়ার, টুল, গাছ বা ডাস্টবিনে ভূতের বাসা ভাঙো`};time+=n*13;}
+  else if(t==='knock'){const n=Math.min(15,4+more);step={t,n,seen:[],text:`ঘুষি মেরে ${bn(n)}টা চেয়ার, টুল, গাছ বা ডাস্টবিনে মনস্টারের বাসা ভাঙো`};time+=n*13;}
   else if(t==='light'){const dk=[],c=Math.floor(px/P),d=Math.floor(pz/P);for(let a=c-7;a<=c+7;a++)for(let b=d-7;b<=d+7;b++)if(blockExists(a,b)&&darkBlock(a,b)&&!lit[a+','+b]&&!used.light)dk.push([a,b,Math.hypot(a*P-px,b*P-pz)]);
    if(!dk.length)continue;dk.sort((a,b)=>a[2]-b[2]);const n=Math.min(dk.length,1+Math.floor(level/4));
    step={t,n,list:dk.slice(0,n).map(q=>q[0]+','+q[1]),text:`${bn(n)}টা অন্ধকার ভয়ের এলাকায় আলো জ্বালাও`};time+=35+dk.slice(0,n).reduce((s,q)=>s+q[2]*.7+20,0);}
-  else if(t==='survive'){const n=Math.min(180,45+level*6);step={t,n,text:`${bn(n)} সেকেন্ড ভূতের হাত থেকে বেঁচে থাকো`};time+=n+10;}
+  else if(t==='survive'){const n=Math.min(180,45+level*6);step={t,n,text:`${bn(n)} সেকেন্ড মনস্টারের হাত থেকে বেঁচে থাকো`};time+=n+10;}
   else{const n=Math.min(6,2+Math.floor(level/4));step={t:'hide',n,seen:[],text:`${bn(n)}টা আলাদা সোফা বা বিছানায় লুকাও`};time+=n*25;}
   step.have=0;used[t]=1;steps.push(step);
  }
- return{level,steps,cur:0,spawn,time:Math.round(time*Math.max(.75,1.08-level*.025)),
-  ghosts:Math.min(6,1+Math.floor((level-1)/3)),speed:Math.min(4.3,1.9+level*.12),sight:Math.min(30,11+level)};
+ /* every mission starts with gathering supplies and ends with a monster fight */
+ const sup=Math.min(10,4+Math.floor(level/2)),kills=Math.min(14,4+Math.floor(level/2));
+ steps.unshift({t:'supply',n:sup,have:0,text:`প্রস্তুতি: ঘরে ঘরে খুঁজে ${bn(sup)}টা জিনিস (অস্ত্র, ওষুধ, খাবার, গুলি) হাত বাটনে তোলো`});
+ steps.push({t:'kill',n:kills,have:0,text:`শেষ লড়াই: পিস্তল দিয়ে ${bn(kills)}টা লাল-চোখ মনস্টার মারো`});
+ time+=sup*20+kills*30;
+ return{level,steps,cur:0,spawn,time:Math.round(time*Math.max(.65,.95-level*.025)),
+  ghosts:Math.min(7,4+Math.floor((level-1)/3)),speed:Math.min(4.3,1.9+level*.12),sight:Math.min(30,11+level)};
 }

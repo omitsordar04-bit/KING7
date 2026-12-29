@@ -23,13 +23,8 @@ function moveGhost(g,dx,dz,dt){const x=g.x+dx,z=g.z+dz;
  for(const[k,h]of cubes){if(!h)continue;const[i,j,c]=cpos(k),q=cubeBox(i,j,c);
   if(j<3&&x>q[0]-.25&&x<q[2]+.25&&z>q[1]-.25&&z<q[3]+.25){g.hit=(g.hit||0)+dt;if(g.hit>2){g.hit=0;cubes.set(k,h-1);thud();}return;}}
  g.x=x;g.z=z;}
-const cubeMesh=(name,tint)=>{const m=model(name),p=m.p,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
- for(let i=0;i<p.length;i++){const k=i%3;lo[k]=Math.min(lo[k],p[i]);hi[k]=Math.max(hi[k],p[i]);}
- const cut=lo[1]+(hi[1]-lo[1])*.3;lo[1]=cut; /* drop the legs so blocks stack flush */
- const B=new Builder(),wood=[1,.72,.48];for(let i=0;i<p.length;i+=9){if(Math.max(p[i+1],p[i+4],p[i+7])<=cut+.001)continue;
-  for(let j=i;j<i+9;j++){const k=j%3;B.p.push((Math.max(lo[k],p[j])-lo[k])/(hi[k]-lo[k]||1)*CS);B.c.push(Math.min(255,m.c[j]*tint*wood[k]|0));}}
- return B.mesh();};
-const CM=[null,cubeMesh('Drawer_1',.55),cubeMesh('Drawer_1',.78)],FULL=cubeMesh('Drawer_1',1.05),rubble=(()=>{const B=new Builder();for(let i=0;i<7;i++){const x=(i*37%10)/22,z=(i*53%10)/22;B.box(x,0,z,x+.14,.05+i%3*.03,z+.12,[130,80,60]);}return B.mesh();})();
+const cubeMesh=(col,ly)=>{const B=new Builder();B.tbox(0,0,0,CS,CS,CS,col,ly);return B.mesh();};
+const CM=[null,cubeMesh([255,110,90],LY.door),cubeMesh([255,190,60],LY.frame)],FULL=cubeMesh([80,200,255],LY.frame),rubble=(()=>{const B=new Builder();for(let i=0;i<7;i++){const x=(i*37%10)/22,z=(i*53%10)/22;B.box(x,0,z,x+.14,.05+i%3*.03,z+.12,[130,80,60]);}return B.mesh();})();
 const cdraw=draw;
 draw=()=>{cdraw();const u=world.u;for(const[k,h]of cubes){const[i,j,c]=cpos(k);if(Math.hypot(i*CS-P1.x,c*CS-P1.z)>FAR)continue;
  const m=h===3?FULL:h?CM[h]:rubble;gl.uniformMatrix4fv(u.uM,false,mat(i*CS,j*CS,c*CS,0));gl.uniform1f(u.uAmb,darkBlock(Math.floor(i*CS/P),Math.floor(c*CS/P))?.15:1);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}};

@@ -31,7 +31,7 @@ function newMission(){const L=save.level,pool=['candle','coin','photo','book','k
  M={type,need,i:0,time:Math.max(150,n*75-L*6),mod,juice:45,t:0};taken.clear();
  ghosts=Array.from({length:Math.min(6,1+Math.floor(L/3))},()=>spawn());brief();}
 /* ghosts wait at road crossings, never right next to the player */
-function spawn(){const a=Math.random()*7,r=22+Math.random()*14;return{x:Math.round((P1.x+Math.cos(a)*r)/P)*P+1.5,z:Math.round((P1.z+Math.sin(a)*r)/P)*P+1.5};}
+function spawn(){const a=Math.random()*7,r=17+Math.random()*9;return{x:Math.round((P1.x+Math.cos(a)*r)/P)*P+1.5,z:Math.round((P1.z+Math.sin(a)*r)/P)*P+1.5};}
 const RULE={ritual:'আচার: ঠিক এই ক্রমে জিনিস তোলো। ভুল জিনিস তুললে সময় ৩০ সেকেন্ড কমবে।',memory:'স্মৃতি: তালিকা একবারই দেখানো হবে, মনে রাখো। ভুল হলে শুরু থেকে।',dark:'আঁধার: টর্চ নিভিয়ে জিনিস তুলতে হবে।',quiet:'নিঃশব্দ: লাফ দিলেই সব ভূত তেড়ে আসবে। ক্রম মানতে হবে।',hunt:'শিকার: একই জিনিস অনেকগুলো জোগাড় করো।'};
 const MOD={none:'',battery:'বিপদ: টর্চের ব্যাটারি মাত্র ৪৫ সেকেন্ড।',fog:'বিপদ: ঘন কুয়াশা, বেশি দূর দেখা যাবে না।',fast:'বিপদ: ভূতগুলো বেশি দ্রুত।',shuffle:'বিপদ: প্রতি ৪০ সেকেন্ডে বাকি ক্রম উল্টে যায়।'};
 function brief(first=true){const hide=M.type==='memory'&&!first;
@@ -50,8 +50,11 @@ function grab(){const it=near();if(!it)return;held={it,ry:0};paused=true;move=lo
 let lx=null;addEventListener('pointerdown',e=>lx=e.clientX,true);addEventListener('pointerup',()=>lx=null);
 addEventListener('pointermove',e=>{if(held&&lx!==null){held.ry+=(e.clientX-lx)*.02;lx=e.clientX;}});
 /* ghost */
-const gm=(()=>{const B=new Builder(),w=[225,235,245],k=[10,0,0];B.box(-.25,.5,-.15,.25,1.45,.15,w);B.box(-.2,1.45,-.18,.2,1.85,.18,w);B.box(-.45,.9,-.1,-.25,1.35,.1,w);B.box(.25,.9,-.1,.45,1.35,.1,w);
- for(const s of[-1,1])B.box(s*.09-.04,1.64,.18,s*.09+.04,1.72,.2,k);B.box(-.09,1.5,.18,.09,1.58,.2,k);return B.mesh();})();
+const gm=(()=>{const B=new Builder(),w=[225,235,245],g=[150,165,185],k=[10,0,0],r=[255,20,20];
+ for(let i=0;i<6;i++){const a=.34-i*.035;B.box(-a,.25+i*.2,-a*.6,a,.45+i*.2,a*.6,i<2?g:w);}
+ B.box(-.21,1.45,-.19,.21,1.9,.19,w);B.box(-.25,1.55,-.24,.25,1.98,-.1,k);
+ for(const s of[-1,1]){B.box(s*.45-.07,1.15,-.06,s*.45+.07,1.32,.45,g);B.box(s*.09-.045,1.68,.19,s*.09+.045,1.75,.21,r);}
+ B.box(-.08,1.49,.19,.08,1.63,.21,k);return B.mesh();})();
 const baseUpdate=update,baseDraw=draw,baseJump=jump;
 jump=()=>{if(M.type==='quiet')ghosts.forEach(g=>{g.x=P1.x+(g.x-P1.x)*.4;g.z=P1.z+(g.z-P1.z)*.4;});baseJump();};
 update=dt=>{if(paused)return;baseUpdate(dt);M.time-=dt;M.t+=dt;

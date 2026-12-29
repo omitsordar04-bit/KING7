@@ -76,30 +76,25 @@ const WALLCOL=[[206,190,162],[168,188,190],[190,170,176],[178,190,160],[200,182,
 function buildBlock(bx,bz){const B=new Builder(),x=bx*P,z=bz*P;
  const walls=blockWalls(bx,bz),bars=blockBarriers(bx,bz),solids=walls.concat(bars);
  const floor=(x0,z0,x1,z1,col,y)=>B.quad([x0,y||0,z0],[x1,y||0,z0],[x1,y||0,z1],[x0,y||0,z1],col);
- const road=(x0,z0,x1,z1)=>{for(let a=x0;a<x1-.01;a+=1.5)for(let b=z0;b<z1-.01;b+=1.5){const k=(Math.round(a/1.5)+Math.round(b/1.5))&1;floor(a,b,a+1.5,b+1.5,k?[118,112,106]:[100,96,92]);}
-  B.quad([x0,H,z0],[x0,H,z1],[x1,H,z1],[x1,H,z0],[128,122,116]);};
+ const road=(x0,z0,x1,z1)=>{for(let a=x0;a<x1-.01;a+=1.5)for(let b=z0;b<z1-.01;b+=1.5){const k=(Math.round(a/1.5)+Math.round(b/1.5))&1;B.tquad([a,0,b],[a+1.5,0,b],[a+1.5,0,b+1.5],[a,0,b+1.5],k?[130,150,185]:[175,140,120],LY.grid,1,1);}};
  road(x,z,x+ROAD,z+P);road(x+ROAD,z,x+P,z+ROAD);
  if(!blockExists(bx+1,bz))road(x+P,z,x+P+ROAD,z+P);
  if(!blockExists(bx,bz+1))road(x,z+P,x+P+ROAD,z+P+ROAD);
- for(const l of [z+6,z+12])B.box(x+1.25,H-.07,l-.35,x+1.75,H-.01,l+.35,[255,250,215]);
- for(const l of [x+6,x+12])B.box(l-.35,H-.07,z+1.25,l+.35,H-.01,z+1.75,[255,250,215]);
  const rooms=[];
  for(let i=0;i<2;i++)for(let j=0;j<2;j++){const R=room(bx,bz,i,j),a=R.x,b=R.z;rooms.push(R);
   const fr=rng(30,bx,bz,i,j);pick(fr,WALLCOL);const wc=[255,0,255];
   if(R.type==='bath'||R.type==='kitchen'){for(let u=0;u<6;u++)for(let v=0;v<6;v++)floor(a+u,b+v,a+u+1,b+v+1,(u+v)&1?[150,160,168]:[196,202,206]);}
   else floor(a,b,a+6,b+6,[0,255,255]);
-  B.quad([a,H,b],[a,H,b+6],[a+6,H,b+6],[a+6,H,b],[255,255,0]);
   for(const w of walls)if(w[0]>=a-.11&&w[2]<=a+6.11&&w[1]>=b-.11&&w[3]<=b+6.11)B.box(w[0],0,w[1],w[2],H,w[3],wc);
   const d=R.door,hor=d.side==='N'||d.side==='S';B.box(d.x-(hor?.55:.05),2.5,d.z-(hor?.05:.55),d.x+(hor?.55:.05),H,d.z+(hor?.05:.55),wc);
-  for(const f of R.furn){}
+  decorate(B,a,b,d.side,rng(32,bx,bz,i,j));
   const lamp=pick(fr,['Light_Chandelier','Light_Ceiling1','Light_Ceiling2','Light_Cube','Light_Ceiling3','Light_Icosahedron','Light_Cube2']);
-  B.model(lamp,a+3,H-model(lamp).s[1]*.5,b+3,0,.5);
   if(fr()<.6&&R.type!=='bath')B.model(pick(fr,['Carpet_1','Carpet_Round']),a+3,.012,b+3,fr()<.5?0:Math.PI/2,S);
   for(const side of 'NSWE'){if(side===d.side||fr()>.35)continue;const nm=pick(fr,['Window_Large2','Window_Round3','Window_Small2','Bathroom_Towel']);
    const pos=side==='N'?[a+3,b+.16,0]:side==='S'?[a+3,b+5.84,Math.PI]:side==='W'?[a+.16,b+3,Math.PI/2]:[a+5.84,b+3,-Math.PI/2];
    B.model(nm,pos[0],1.35,pos[1],pos[2],.5);}
  }
- for(const w of bars){B.box(w[0],0,w[1],w[2],H,w[3],[136,72,56]);}
+ for(const w of bars)B.tbox(w[0],0,w[1],w[2],H,w[3],pick(rng(31,bx,bz),HUE),LY.metal,1);
  const dark=darkBlock(bx,bz);
  if(dark){const d=darkDevice(bx,bz);
   if(d.type===0)B.box(x+.01,1.05,d.z-.2,x+.14,1.55,d.z+.2,[250,235,60]);

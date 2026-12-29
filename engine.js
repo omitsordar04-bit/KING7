@@ -7,7 +7,8 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHAD
  const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const name=gl.getActiveUniform(p,i).name.replace('[0]','');u[name]=gl.getUniformLocation(p,name);}return{p,u};}
 const FS=`#version 300 es
 precision highp float;
-in vec3 vP;in vec3 vC;out vec4 o;
+in vec3 vP;in vec3 vC;in vec3 vT;out vec4 o;
+precision highp sampler2DArray;uniform sampler2DArray tA;
 uniform vec3 uCam,uDir,uFog,uTint;uniform float uAmb,uTorch,uFar,uGlow,uAlpha,uQ;uniform vec4 uL[4];uniform sampler2D tW,tF,tC;
 void main(){
  vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));
@@ -22,6 +23,21 @@ void main(){
  if(vC.r>.4&&vC.b>.4&&vC.g<.01)base=sw*vC.r;
  else if(vC.r<.01&&vC.g>.9&&vC.b>.9)base=sf;
  else if(vC.r>.9&&vC.g>.9&&vC.b<.01)base=sc;
+ /* each room gets its own colour */
+ vec2 rp=vP.xz+v.xz*.25;vec2 cell=floor(rp/15.)*2.+step(vec2(9.),mod(rp,15.));
+ int k=int(mod(cell.x+cell.y*3.,6.));
+ vec3 room=k==0?vec3(1.,.55,.5):k==1?vec3(1.,.82,.35):k==2?vec3(.5,.95,.6):k==3?vec3(.45,.78,1.):k==4?vec3(.8,.6,1.):vec3(1.,.6,.85);
+ bool wall=vC.r>.4&&vC.b>.4&&vC.g<.01,carpet=vC.r<.01&&vC.g>.9&&vC.b>.9;
+ if(wall)base=vec3(dot(sw,vec3(.33))*1.5*vC.r)*room;
+ if(carpet)base=vec3(dot(sf,vec3(.33))*1.7)*room;
+ vec3 trim=texture(tA,vec3(vP.xz*.8,0.)).rgb;
+ if(wall&&abs(n.y)>.5&&vP.y>2.9)base=trim*vec3(1.5,1.2,.45);
+ vec3 pic=texture(tA,vec3(vT.xy,max(vT.z-1.,0.))).rgb;
+ if(vT.z>.5){
+  if(vT.z>6.5&&vT.z<7.5){base=mix(vC,vec3(1.),.45)*(.6+pic*.6);light=max(light,vec3(.95));}
+  else if(vT.z>5.5&&vT.z<6.5)base=pic*1.2;
+  else base=vC*(.4+dot(pic,vec3(.33))*1.2);
+ }
  if(uQ>.5){
   /* corner shade near floor and ceiling */
   light*=mix(1.,.62+.38*smoothstep(0.,.55,vP.y),1.-abs(n.y));
@@ -40,16 +56,16 @@ void main(){
  o=vec4(mix(c,uFog,f),uAlpha);
 }`;
 const world=prog(`#version 300 es
-layout(location=0)in vec3 p;layout(location=1)in vec3 c;uniform mat4 uVP,uM;out vec3 vP,vC;
-void main(){vec4 w=uM*vec4(p,1.);vP=w.xyz;vC=c;gl_Position=uVP*w;}`,FS);
+layout(location=0)in vec3 p;layout(location=1)in vec3 c;layout(location=2)in vec3 t;uniform mat4 uVP,uM;out vec3 vP,vC,vT;
+void main(){vec4 w=uM*vec4(p,1.);vP=w.xyz;vC=c;vT=t;gl_Position=uVP*w;}`,FS);
 const skin=prog(`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 c;layout(location=2)in vec4 j;layout(location=3)in vec4 wt;
-uniform mat4 uVP,uM;uniform vec4 uB[162];out vec3 vP,vC;
-void main(){vec4 v=vec4(p,1.);vec3 s=vec3(0.);
+uniform mat4 uVP,uM;uniform vec4 uB[162];out vec3 vP,vC,vT;
+void main(){vT=vec3(0.);vec4 v=vec4(p,1.);vec3 s=vec3(0.);
  for(int k=0;k<4;k++){int b=int(j[k])*3;s+=wt[k]*vec3(dot(uB[b],v),dot(uB[b+1],v),dot(uB[b+2],v));}
  vec4 w=uM*vec4(s,1.);vP=w.xyz;vC=c;gl_Position=uVP*w;}`,FS);
 function vbo(data,loc,n,type,norm){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,type||gl.FLOAT,!!norm,0,0);return b;}
-function makeMesh(pos,col){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const a=vbo(pos,0,3),b=vbo(col,1,3,gl.UNSIGNED_BYTE,true);gl.bindVertexArray(null);return{vao,n:pos.length/3,buf:[a,b]};}
+function makeMesh(pos,col,uv){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const a=vbo(pos,0,3),b=vbo(col,1,3,gl.UNSIGNED_BYTE,true),t=uv&&vbo(uv,2,3);gl.bindVertexArray(null);return{vao,n:pos.length/3,buf:t?[a,b,t]:[a,b]};}
 function freeMesh(m){if(!m)return;m.buf.forEach(b=>gl.deleteBuffer(b));gl.deleteVertexArray(m.vao);}
 function mat(x,y,z,ry,s){const c=Math.cos(ry||0),n=Math.sin(ry||0);s=s||1;return new Float32Array([c*s,0,-n*s,0,0,s,0,0,n*s,0,c*s,0,x,y,z,1]);}
 const ID=mat(0,0,0);
@@ -61,7 +77,7 @@ function viewProj(e,yaw,pitch,asp){const f=1/Math.tan((asp<1?78:66)*Math.PI/360)
  const d=a=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]);
  return mul(Pm,new Float32Array([r[0],u[0],b[0],0,r[1],u[1],b[1],0,r[2],u[2],b[2],0,d(r),d(u),d(b),1]));}
 /* mesh builder: a whole city block is baked into one buffer */
-class Builder{constructor(){this.p=[];this.c=[];}
+class Builder{constructor(){this.p=[];this.c=[];this.u=[];}
  quad(a,b,c,d,col,col2){const P_=this.p,C=this.c,k=col2||col;for(const[v,q]of[[a,col],[b,col],[c,k],[a,col],[c,k],[d,k]]){P_.push(v[0],v[1],v[2]);C.push(q[0],q[1],q[2]);}}
  box(x0,y0,z0,x1,y1,z1,col){const lo=y0<.05&&y1>2?col.map(v=>v*.68|0):col;
   this.quad([x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],lo,col);this.quad([x1,y0,z1],[x0,y0,z1],[x0,y1,z1],[x1,y1,z1],lo,col);
@@ -69,6 +85,6 @@ class Builder{constructor(){this.p=[];this.c=[];}
   this.quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],col);if(y0>.05)this.quad([x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0],col);}
  model(name,x,y,z,ry,s){const m=model(name),c=Math.cos(ry),n=Math.sin(ry),p=m.p,Q=this.p;
   for(let i=0;i<p.length;i+=3){const a=p[i]*s,b=p[i+2]*s;Q.push(x+a*c+b*n,y+p[i+1]*s,z-a*n+b*c);}for(let i=0;i<m.c.length;i++)this.c.push(m.c[i]);}
- mesh(){return makeMesh(new Float32Array(this.p),new Uint8Array(this.c));}}
+ mesh(){const t=this.u.length?new Float32Array(this.p.length):null;if(t)t.set(this.u);return makeMesh(new Float32Array(this.p),new Uint8Array(this.c),t);}}
 const _models={};
 function model(n){if(!_models[n]){const m=MODELS[n];_models[n]={p:new Float32Array(b64bytes(m.p).buffer),c:b64bytes(m.c),s:m.s};}return _models[n];}

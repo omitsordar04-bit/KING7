@@ -1,5 +1,5 @@
 'use strict';
-/* Walk-through build: maze, rooms, doors, torch, jump, footsteps. Ghost and missions are not wired in yet. */
+/* Walk-through build: maze, rooms, doors, torch, jump, footsteps. Ghosts and missions are added by extra.js and fix.js. */
 const $=id=>document.getElementById(id);
 const P1={x:1.5,z:13,y:0,vy:0,yaw:Math.PI,pitch:-.05,torch:false,walk:0};
 SEED=(Math.random()*1e9)|0;
@@ -61,15 +61,15 @@ function update(dt){let fx=0,fz=0;if(move){fx=move.dx;fz=-move.dy;}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}}
 function draw(){const w=Math.round(innerWidth*Math.min(devicePixelRatio,SCALE)),h=Math.round(innerHeight*Math.min(devicePixelRatio,SCALE));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
- gl.viewport(0,0,w,h);gl.clearColor(.045,.04,.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
- const eye=[P1.x,Math.min(2.85,1.6+P1.y)-(window.CROUCH||0),P1.z],cp=Math.cos(P1.pitch),dir=[-Math.sin(P1.yaw)*cp,Math.sin(P1.pitch),-Math.cos(P1.yaw)*cp];
+ gl.viewport(0,0,w,h);gl.clearColor(.07,.08,.15,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+ const eye=[P1.x,(1.6+P1.y)-(window.CROUCH||0),P1.z],cp=Math.cos(P1.pitch),dir=[-Math.sin(P1.yaw)*cp,Math.sin(P1.pitch),-Math.cos(P1.yaw)*cp];
  const u=world.u;gl.useProgram(world.p);gl.uniformMatrix4fv(u.uVP,false,viewProj(eye,P1.yaw,P1.pitch,w/h));
  gl.uniform3fv(u.uCam,eye);gl.uniform3fv(u.uDir,dir);gl.uniform3f(u.uFog,.045,.04,.055);gl.uniform3f(u.uTint,1,1,1);gl.uniform1f(u.uFar,FAR);gl.uniform1f(u.uQ,typeof save==='object'?save.q:1);gl.uniform1f(u.uTorch,P1.torch?1:0);gl.uniform1f(u.uGlow,0);gl.uniform1f(u.uAlpha,1);gl.uniform4fv(u.uL,new Float32Array(16));
  const d=(m,M,a)=>{gl.uniformMatrix4fv(u.uM,false,M);gl.uniform1f(u.uAmb,a);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
  
  for(const b of blocks.values()){const dx=b.bx*P+7.5-P1.x,dz=b.bz*P+7.5-P1.z;if(dx*dir[0]+dz*dir[2]<-14||Math.hypot(dx,dz)>FAR+12)continue;
   const amb=b.dark?.09:1;d(b.mesh,ID,amb);
-  for(const R of b.rooms){const o=R.door,s=doors[R.key],m=doorMesh[o.model]||(doorMesh[o.model]=(()=>{const B=new Builder();B.model(o.model,0,0,0,0,1);return B.mesh();})());
+  for(const R of b.rooms){const o=R.door,s=doors[R.key],m=doorMesh[o.model]||(doorMesh[o.model]=doorLeaf(o.model));
    const M=mul(mat(o.hinge[0],0,o.hinge[1],o.ry-(s?s.a*1.7:0),S),mat(.87,0,0,0,1));d(m,M,amb);}}}
 let last=performance.now(),frames=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);stream(false);draw();frames++;requestAnimationFrame(loop);}
